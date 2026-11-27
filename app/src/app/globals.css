@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #07080b;
+  --color-elev: #0c0e13;
+  --color-elev-2: #12151c;
+  --color-elev-3: #191d26;
+  --color-line: rgb(255 255 255 / 0.065);
+  --color-line-2: rgb(255 255 255 / 0.11);
+  --color-fg: #eceff4;
+  --color-fg-2: #a6adbb;
+  --color-fg-3: #6c7383;
+  --color-accent: #3ee8a5;
+  --color-accent-2: #22c98a;
+  --color-accent-ink: #03170f;
+  --color-violet: #9d8cff;
+  --color-sky: #5cb8ff;
+  --color-warn: #ffb547;
+  --color-danger: #ff6b6b;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --animate-flow: flow 1.6s linear infinite;
+  --animate-fade-up: fade-up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-shimmer: shimmer 1.8s ease-in-out infinite;
+
+  @keyframes flow {
+    to { stroke-dashoffset: -24; }
+  }
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes shimmer {
+    0% { background-position: -400px 0; }
+    100% { background-position: 400px 0; }
+  }
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgb(62 232 165 / 0.3);
+}
+
+/* Ambient background: a soft aurora at the top plus a faint dot grid. */
+.ambient {
+  background:
+    radial-gradient(900px 420px at 18% -8%, rgb(62 232 165 / 0.09), transparent 60%),
+    radial-gradient(700px 380px at 85% -10%, rgb(157 140 255 / 0.08), transparent 60%);
+}
+.dot-grid {
+  background-image: radial-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(to bottom, black, transparent 85%);
+}
+
+.card {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.018), transparent 40%), var(--color-elev);
+  border: 1px solid var(--color-line);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.035), 0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+.skeleton {
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.03), rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.03));
+  background-size: 800px 100%;
+  animation: var(--animate-shimmer);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Thin scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.12) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

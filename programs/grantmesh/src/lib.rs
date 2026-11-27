@@ -1,0 +1,110 @@
+//! GrantMesh: programmable, dependency-aware grant funding for open source.
+//!
+//! Funders escrow USDC in a PDA vault and define milestones. Each milestone
+//! carries a basis-point split between the funded project and the upstream
+//! dependencies it relies on. When the funder's approval authority approves a
+//! milestone, the program pays every recipient in one transaction.
+#![allow(unexpected_cfgs)]
+pub mod constants;
+pub mod error;
+pub mod instructions;
+pub mod state;
+
+use anchor_lang::prelude::*;
+
+pub use constants::*;
+pub use instructions::*;
+pub use state::*;
+
+declare_id!("AcMjJHQC6GKcKZduwBeCpzMw2xniJkDymshhgrDDEwgx");
+
+#[program]
+pub mod grantmesh {
+    use super::*;
+
+    pub fn register_project(
+        ctx: Context<RegisterProject>,
+        name: String,
+        repo_url: String,
+        license: String,
+        description: String,
+        funding_goal: u64,
+    ) -> Result<()> {
+        instructions::project::handle_register_project(ctx, name, repo_url, license, description, funding_goal)
+    }
+
+    pub fn update_project(
+        ctx: Context<UpdateProject>,
+        name: String,
+        repo_url: String,
+        license: String,
+        description: String,
+        funding_goal: u64,
+    ) -> Result<()> {
+        instructions::project::handle_update_project(ctx, name, repo_url, license, description, funding_goal)
+    }
+
+    pub fn create_grant(ctx: Context<CreateGrant>, args: CreateGrantArgs) -> Result<()> {
+        instructions::create_grant::handle_create_grant(ctx, args)
+    }
+
+    pub fn create_milestone(
+        ctx: Context<CreateMilestone>,
+        index: u16,
+        title: String,
+        description: String,
+        amount: u64,
+    ) -> Result<()> {
+        instructions::create_milestone::handle_create_milestone(ctx, index, title, description, amount)
+    }
+
+    pub fn register_distribution(
+        ctx: Context<RegisterDistribution>,
+        recipients: Vec<Recipient>,
+    ) -> Result<()> {
+        instructions::register_distribution::handle_register_distribution(ctx, recipients)
+    }
+
+    pub fn deposit_funds(ctx: Context<DepositFunds>, amount: u64, expected_nonce: u32) -> Result<()> {
+        instructions::deposit_funds::handle_deposit_funds(ctx, amount, expected_nonce)
+    }
+
+    pub fn submit_milestone(
+        ctx: Context<SubmitMilestone>,
+        evidence_uri: String,
+        evidence_note: String,
+        evidence_hash: [u8; 32],
+    ) -> Result<()> {
+        instructions::submit_milestone::handle_submit_milestone(ctx, evidence_uri, evidence_note, evidence_hash)
+    }
+
+    pub fn approve_milestone(ctx: Context<ReviewMilestone>, note: String) -> Result<()> {
+        instructions::review_milestone::handle_approve_milestone(ctx, note)
+    }
+
+    pub fn reject_milestone(ctx: Context<ReviewMilestone>, note: String) -> Result<()> {
+        instructions::review_milestone::handle_reject_milestone(ctx, note)
+    }
+
+    pub fn request_changes(ctx: Context<ReviewMilestone>, note: String) -> Result<()> {
+        instructions::review_milestone::handle_request_changes(ctx, note)
+    }
+
+    pub fn auto_approve_milestone(ctx: Context<AutoApproveMilestone>) -> Result<()> {
+        instructions::review_milestone::handle_auto_approve_milestone(ctx)
+    }
+
+    pub fn release_milestone_funds<'info>(
+        ctx: Context<'info, ReleaseMilestoneFunds<'info>>,
+    ) -> Result<()> {
+        instructions::release_milestone_funds::handle_release_milestone_funds(ctx)
+    }
+
+    pub fn cancel_grant(ctx: Context<CancelGrant>) -> Result<()> {
+        instructions::cancel_grant::handle_cancel_grant(ctx)
+    }
+
+    pub fn withdraw_remaining_funds(ctx: Context<WithdrawRemainingFunds>) -> Result<()> {
+        instructions::withdraw_remaining_funds::handle_withdraw_remaining_funds(ctx)
+    }
+}
