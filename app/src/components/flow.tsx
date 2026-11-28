@@ -63,8 +63,8 @@ export function FlowGraph({
             </linearGradient>
           ))}
           <linearGradient id="src-g" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#24282f" />
-            <stop offset="1" stopColor="#121417" />
+            <stop offset="0" stopColor="#2a2838" />
+            <stop offset="1" stopColor="#14131c" />
           </linearGradient>
         </defs>
 
@@ -88,7 +88,7 @@ export function FlowGraph({
         ))}
 
         {/* Source node */}
-        <rect x={0.5} y={srcY} width={srcW} height={srcH} rx={18} fill="url(#src-g)" />
+        <rect x={0.5} y={srcY} width={srcW} height={srcH} rx={18} fill="url(#src-g)" style={{ stroke: "var(--color-line-2)" }} />
         <text x={compact ? 12 : 20} y={srcY + (compact ? 22 : 30)} fill="rgba(255,255,255,.55)" fontSize={compact ? 9.5 : 11} fontWeight={500} letterSpacing=".06em">
           {sourceLabel.toUpperCase()}
         </text>
@@ -109,18 +109,18 @@ export function FlowGraph({
           const y = b.i * (cardH + gap);
           return (
             <g key={b.i} transform={`translate(${tx},${y})`}>
-              <rect x={0.5} y={0.5} width={W - tx - 1} height={cardH - 1} rx={16} fill="#ffffff" stroke="rgba(18,20,23,.1)" />
+              <rect x={0.5} y={0.5} width={W - tx - 1} height={cardH - 1} rx={16} style={{ fill: "var(--color-elev)", stroke: "var(--color-line-2)" }} />
               <rect x={0} y={12} width={3} height={cardH - 24} rx={1.5} fill={colorFor(b.i)} />
-              <text x={compact ? 12 : 18} y={compact ? 22 : 26} fill="#121417" fontSize={compact ? 12 : 13.5} fontWeight={500}>
+              <text x={compact ? 12 : 18} y={compact ? 22 : 26} style={{ fill: "var(--color-fg)" }} fontSize={compact ? 12 : 13.5} fontWeight={500}>
                 {b.r.label.length > maxLabel ? b.r.label.slice(0, maxLabel - 1) + "…" : b.r.label}
               </text>
-              <text x={compact ? 12 : 18} y={compact ? 39 : 45} fill="#868b94" fontSize={compact ? 10 : 11} fontFamily="var(--font-geist-mono)">
+              <text x={compact ? 12 : 18} y={compact ? 39 : 45} style={{ fill: "var(--color-fg-3)" }} fontSize={compact ? 10 : 11} fontFamily="var(--font-geist-mono)">
                 {compact ? ROLE_LABEL[b.r.role] : `${ROLE_LABEL[b.r.role]} · ${short(b.r.wallet)}`}
               </text>
               <text x={W - tx - 12} y={compact ? 22 : 26} textAnchor="end" fill={colorFor(b.i)} fontSize={compact ? 12.5 : 14} fontWeight={600} style={{ fontVariantNumeric: "tabular-nums" }}>
                 {usd(b.share)}
               </text>
-              <text x={W - tx - 12} y={compact ? 39 : 45} textAnchor="end" fill="#868b94" fontSize={compact ? 10 : 11} style={{ fontVariantNumeric: "tabular-nums" }}>
+              <text x={W - tx - 12} y={compact ? 39 : 45} textAnchor="end" fontSize={compact ? 10 : 11} style={{ fill: "var(--color-fg-3)", fontVariantNumeric: "tabular-nums" }}>
                 {pct(b.r.bps)}
               </text>
             </g>
@@ -155,7 +155,7 @@ export function SplitList({ amount, recipients, compact, paid }: { amount: bigin
               )}
             </span>
             <span className="tabular w-12 text-right text-[13px] text-fg-3">{pct(r.bps)}</span>
-            <span className={cx("tabular w-24 text-right font-semibold", paid ? "text-accent-2" : "text-fg")}>{usd(shares[i])}</span>
+            <span className={cx("tabular w-24 text-right font-semibold", paid ? "text-accent-fg" : "text-fg")}>{usd(shares[i])}</span>
           </div>
         ))}
       </div>

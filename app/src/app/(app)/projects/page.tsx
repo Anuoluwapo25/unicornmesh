@@ -104,7 +104,7 @@ function ProjectCard({ p, s, mine }: { p: ProjectView; s?: { received: bigint; g
             <span className="flex items-center gap-1 text-fg-3"><Target className="size-3" /> Funding need</span>
             <span className="tabular text-fg-2">{usd(received)} / {usd(goal)}</span>
           </div>
-          <ProgressBar segments={[{ value: Number(received), color: "#0e9f6e" }, { value: Number(goal > received ? goal - received : 0n), color: "transparent" }]} />
+          <ProgressBar segments={[{ value: Number(received), color: "var(--color-green)" }, { value: Number(goal > received ? goal - received : 0n), color: "transparent" }]} />
         </div>
       )}
       <div className="mt-4 border-t border-line pt-3 text-xs text-fg-3">

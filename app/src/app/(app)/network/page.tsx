@@ -33,7 +33,7 @@ function buildGraph(p: Protocol) {
     if (g.status === "draft" || (g.status === "cancelled" && g.totalReleased === 0n)) continue;
     const f = `f:${g.authority.toBase58()}`;
     const pr = `p:${g.project.toBase58()}`;
-    node(f, 0, `Funder ${short(g.authority)}`, "funder", "#4b5059");
+    node(f, 0, `Funder ${short(g.authority)}`, "funder", "#8a8c99");
     node(pr, 1, nameOf(g.project.toBase58(), g.name), repoName(g.repoUrl) || short(g.project), colorFor(0));
     const committed = g.totalAllocated - g.totalForfeited;
     link(f, pr, committed, g.totalReleased, "#0e9f6e");
@@ -105,7 +105,7 @@ export default function NetworkPage() {
                   <Badge tone="violet">{graph.links.filter((l) => l.to === d.id).length} upstream link{graph.links.filter((l) => l.to === d.id).length > 1 ? "s" : ""}</Badge>
                   <div className="w-36 text-right">
                     <div className="tabular text-sm font-medium">{usd(d.value)} USDC</div>
-                    <div className="tabular text-[11px] text-accent">{usd(d.paid)} paid</div>
+                    <div className="tabular text-[11px] text-accent-fg">{usd(d.paid)} paid</div>
                   </div>
                 </li>
               ))}
@@ -177,14 +177,14 @@ function Sankey({ graph, hover, setHover }: { graph: { nodes: Node[]; links: Lin
         const dim = hover && hover !== id && !graph.links.some((l) => (l.from === hover && l.to === id) || (l.to === hover && l.from === id));
         return (
           <g key={id} transform={`translate(${p.x},${p.y})`} onMouseEnter={() => setHover(id)} onMouseLeave={() => setHover(null)} style={{ opacity: dim ? 0.35 : 1, transition: "opacity .25s", cursor: "default" }}>
-            <rect width={nodeW} height={p.h} rx={12} fill="#ffffff" stroke={hover === id ? n.color : "rgba(18,20,23,.09)"} />
+            <rect width={nodeW} height={p.h} rx={12} style={{ fill: "var(--color-elev)", stroke: hover === id ? n.color : "var(--color-line-2)" }} />
             <rect x={0} y={10} width={3} height={Math.max(8, p.h - 20)} rx={1.5} fill={n.color} />
-            <text x={14} y={22} fill="#121417" fontSize="12.5" fontWeight={500}>{n.label.length > 18 ? n.label.slice(0, 17) + "…" : n.label}</text>
-            <text x={14} y={38} fill="#868b94" fontSize="10.5" fontFamily="var(--font-geist-mono)">{n.sub.length > 17 ? n.sub.slice(0, 16) + "…" : n.sub}</text>
+            <text x={14} y={22} style={{ fill: "var(--color-fg)" }} fontSize="12.5" fontWeight={500}>{n.label.length > 18 ? n.label.slice(0, 17) + "…" : n.label}</text>
+            <text x={14} y={38} style={{ fill: "var(--color-fg-3)" }} fontSize="10.5" fontFamily="var(--font-geist-mono)">{n.sub.length > 17 ? n.sub.slice(0, 16) + "…" : n.sub}</text>
             <text x={nodeW - 12} y={22} textAnchor="end" fill={n.color} fontSize="12.5" fontWeight={600} style={{ fontVariantNumeric: "tabular-nums" }}>
               {usd(n.value)}
             </text>
-            <text x={nodeW - 12} y={38} textAnchor="end" fill="#868b94" fontSize="10.5" style={{ fontVariantNumeric: "tabular-nums" }}>
+            <text x={nodeW - 12} y={38} textAnchor="end" fontSize="10.5" style={{ fill: "var(--color-fg-3)", fontVariantNumeric: "tabular-nums" }}>
               {n.paid > 0n ? `${usd(n.paid)} paid` : "USDC"}
             </text>
           </g>

@@ -7,12 +7,14 @@ import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { Logo } from "./logo";
 import { WalletButton } from "./wallet-button";
+import { ThemeToggle } from "./theme-toggle";
 import { FaucetButton } from "./faucet-button";
 import { Button, cx } from "./ui";
 import { CLUSTER, PROGRAM_ID, explorerUrl } from "@/lib/config";
 import { useProtocol } from "@/lib/data";
 
 const NAV = [
+  { href: "/#patchbond", label: "PatchBond" },
   { href: "/dashboard", label: "Dashboard" },
   { href: "/grants", label: "Grants" },
   { href: "/projects", label: "Projects" },
@@ -34,7 +36,7 @@ function useReviewCount() {
 function NavLinks({ path, vertical, onNavigate }: { path: string; vertical?: boolean; onNavigate?: () => void }) {
   const reviews = useReviewCount();
   const active = (href: string) =>
-    href === "/grants" ? path === "/grants" || (path.startsWith("/grants/") && path !== "/grants/new") : path.startsWith(href);
+    href === "/#patchbond" ? path.startsWith("/bond/") : href === "/grants" ? path === "/grants" || (path.startsWith("/grants/") && path !== "/grants/new") : path.startsWith(href);
   return (
     <nav className={cx(vertical ? "flex flex-col gap-1" : "flex items-center gap-1")}>
       {NAV.map((n) => (
@@ -46,13 +48,13 @@ function NavLinks({ path, vertical, onNavigate }: { path: string; vertical?: boo
             "relative flex items-center gap-1.5 rounded-full font-medium transition-all duration-150",
             vertical ? "px-4 py-3 text-[15px]" : "px-3.5 py-2 text-[13.5px]",
             active(n.href)
-              ? "bg-accent-soft text-accent ring-1 ring-accent/20"
-              : "text-fg-2 hover:bg-white/[0.04] hover:text-fg",
+              ? "bg-accent-soft text-accent-fg"
+              : "text-fg-2 hover:bg-fg/[0.05] hover:text-fg",
           )}
         >
           {n.label}
           {n.badge && reviews > 0 && (
-            <span className="tabular grid h-5 min-w-5 place-items-center rounded-full bg-warn px-1.5 text-[11px] font-semibold text-white">{reviews}</span>
+            <span className="tabular grid h-5 min-w-5 place-items-center rounded-full bg-warn px-1.5 text-[11px] font-semibold text-bg">{reviews}</span>
           )}
         </Link>
       ))}
@@ -87,7 +89,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <header
         className={cx(
           "sticky top-0 z-40 transition-all duration-300",
-          scrolled ? "border-b border-line bg-bg/90 backdrop-blur-2xl shadow-[0_1px_0_0_rgb(255_255_255/0.04)]" : "border-b border-transparent",
+          scrolled ? "border-b border-line bg-bg/80 backdrop-blur-xl" : "border-b border-transparent",
         )}
       >
         <div className="mx-auto flex h-[68px] max-w-[1280px] items-center gap-6 px-5 sm:px-8">
@@ -106,6 +108,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 <Plus className="size-4" /> New grant
               </Button>
             </span>
+            <ThemeToggle />
             <WalletButton />
             <button className="grid size-10 place-items-center rounded-full ring-1 ring-line-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
               <Menu className="size-5" />
@@ -116,8 +119,8 @@ export function Shell({ children }: { children: ReactNode }) {
 
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-fg/30 backdrop-blur-sm" onClick={() => setOpen(false)} />
-          <div className="absolute inset-x-3 top-3 rounded-3xl bg-elev p-4 shadow-2xl animate-fade-up">
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setOpen(false)} />
+          <div className="card-raised absolute inset-x-3 top-3 rounded-3xl p-4 animate-fade-up">
             <div className="mb-3 flex items-center justify-between px-2">
               <Logo />
               <button onClick={() => setOpen(false)} aria-label="Close menu" className="grid size-10 place-items-center rounded-full ring-1 ring-line-2">
@@ -143,9 +146,10 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-5 py-10 sm:px-8 md:flex-row md:items-center md:justify-between">
           <div>
             <Logo />
-            <p className="mt-2 max-w-sm text-[13px] leading-relaxed text-fg-3">Milestone-based grants on Solana. Fund projects and the dependencies behind them.</p>
+            <p className="mt-2 max-w-sm text-[13px] leading-relaxed text-fg-3">Milestone grants for open source, and refundable bonds that keep fake pull requests out. Built on Solana.</p>
           </div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-fg-2">
+            <Link href="/#patchbond" className="hover:text-fg">PatchBond</Link>
             <Link href="/grants" className="hover:text-fg">Grants</Link>
             <Link href="/projects" className="hover:text-fg">Projects</Link>
             <Link href="/network" className="hover:text-fg">Network</Link>

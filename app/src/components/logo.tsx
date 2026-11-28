@@ -2,7 +2,7 @@ export function LogoMark({ className = "size-7" }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden fill="none">
       {/* Dark pill background */}
-      <rect width="32" height="32" rx="9" fill="#111118" />
+      <rect width="32" height="32" rx="9" fill="#16141f" />
       <rect width="32" height="32" rx="9" fill="url(#lm-grad)" fillOpacity="0.6" />
       {/* Unicorn horn — stylised U shape opening upward */}
       <path
@@ -42,18 +42,8 @@ export function Logo() {
   return (
     <span className="flex items-center gap-2.5">
       <LogoMark />
-      <span
-        style={{
-          fontSize: "16px",
-          fontWeight: 700,
-          letterSpacing: "-0.025em",
-          background: "linear-gradient(135deg, #f2f2f8 30%, #a78bfa)",
-          WebkitBackgroundClip: "text",
-          WebkitTextFillColor: "transparent",
-          backgroundClip: "text",
-        }}
-      >
-        UnicornMesh
+      <span className="text-[16px] font-bold tracking-[-0.025em] text-fg">
+        Unicorn<span className="text-accent-fg">Mesh</span>
       </span>
     </span>
   );

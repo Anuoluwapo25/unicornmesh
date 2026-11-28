@@ -113,7 +113,7 @@ export function SubmitEvidenceButton({ grant, m, inverted }: { grant: GrantView;
 
   return (
     <>
-      <Button variant={inverted ? "secondary" : "primary"} className={inverted ? "bg-white ring-0" : undefined} onClick={() => setOpen(true)}>
+      <Button variant={inverted ? "secondary" : "primary"} className={inverted ? "bg-white text-ink ring-0 hover:bg-white/90" : undefined} onClick={() => setOpen(true)}>
         <Send className="size-4" /> {m.status === "changesRequested" ? "Resubmit work" : "Submit my work"}
       </Button>
       <Modal open={open} onClose={() => setOpen(false)} title={`Submit evidence · ${m.title}`} wide>
@@ -294,7 +294,7 @@ export function PaymentReceipt({ m }: { m: MilestoneRow }) {
   return (
     <div className="rounded-2xl bg-accent-soft p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-[15px] font-semibold text-accent-2">
+        <div className="flex items-center gap-2 text-[15px] font-semibold text-accent-fg">
           <CheckCircle2 className="size-5" /> {usd(r.total)} USDC paid out
           <span className="text-[13px] font-normal text-fg-3">· {timeAgo(r.executedAt)}</span>
         </div>
@@ -353,7 +353,7 @@ export function StageTracker({ m, funded }: { m: MilestoneRow; funded: boolean }
             <div
               className={cx(
                 "mt-2 truncate text-[12px] font-medium",
-                bad ? "text-danger" : done ? "text-accent-2" : current ? "text-fg" : "text-fg-3",
+                bad ? "text-danger" : done ? "text-accent-fg" : current ? "text-fg" : "text-fg-3",
               )}
             >
               {bad ? "Rejected" : label}
@@ -378,7 +378,7 @@ export function fmtDuration(secs: number) {
 /** Coloured call-out that tells the viewer what is happening and what they can do. */
 function Callout({ tone, title, body, children }: { tone: "action" | "wait" | "done" | "bad" | "info"; title: string; body?: React.ReactNode; children?: React.ReactNode }) {
   const styles = {
-    action: "bg-fg text-white [&_.co-body]:text-white/70",
+    action: "bg-ink text-on-ink ring-1 ring-line [&_.co-body]:text-white/70",
     wait: "bg-warn/[0.08] text-fg [&_.co-body]:text-fg-2",
     done: "bg-accent-soft text-fg [&_.co-body]:text-fg-2",
     bad: "bg-danger/[0.07] text-fg [&_.co-body]:text-fg-2",
@@ -454,7 +454,7 @@ export function MilestoneCard({ grant, m }: { grant: GrantView; m: MilestoneRow 
         <span
           className={cx(
             "grid size-11 shrink-0 place-items-center rounded-2xl text-[15px] font-semibold",
-            m.status === "paid" ? "bg-accent text-white" : m.status === "rejected" ? "bg-danger/10 text-danger" : m.status === "submitted" ? "bg-warn/15 text-warn" : "bg-elev-2 text-fg",
+            m.status === "paid" ? "bg-accent text-on-accent" : m.status === "rejected" ? "bg-danger/10 text-danger" : m.status === "submitted" ? "bg-warn/15 text-warn" : "bg-elev-2 text-fg",
           )}
         >
           {m.status === "paid" ? <CheckCircle2 className="size-5" /> : m.status === "rejected" ? <XCircle className="size-5" /> : m.index + 1}
@@ -463,7 +463,7 @@ export function MilestoneCard({ grant, m }: { grant: GrantView; m: MilestoneRow 
           <div className="text-[12px] font-medium uppercase tracking-[0.1em] text-fg-3">Milestone {m.index + 1}</div>
           <h3 className="mt-1 text-[19px] font-semibold leading-snug tracking-tight">{m.title}</h3>
           {!open && m.status === "paid" && (
-            <div className="mt-1 text-[14px] text-accent-2">Paid {timeAgo(m.paidAt)} to {m.distribution?.recipients.length ?? 0} recipients</div>
+            <div className="mt-1 text-[14px] text-accent-fg">Paid {timeAgo(m.paidAt)} to {m.distribution?.recipients.length ?? 0} recipients</div>
           )}
         </div>
         <div className="shrink-0 text-right">

@@ -325,7 +325,7 @@ export default function BondClient() {
 function Step({ n, done, title, children }: { n: number; done: boolean; title: string; children?: ReactNode }) {
   return (
     <div className="flex gap-3">
-      <span className={cx("grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-semibold", done ? "bg-accent text-white" : "bg-elev-2 text-fg-2")}>
+      <span className={cx("grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-semibold", done ? "bg-accent text-on-accent" : "bg-elev-2 text-fg-2")}>
         {done ? <CheckCircle2 className="size-4" /> : n}
       </span>
       <div className="min-w-0 flex-1 space-y-2 pt-0.5">
@@ -339,7 +339,7 @@ function Step({ n, done, title, children }: { n: number; done: boolean; title: s
 function Check({ ok, label, detail }: { ok: boolean; label: string; detail?: string }) {
   return (
     <div className="flex items-start gap-2">
-      {ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-accent" /> : <Ban className="mt-0.5 size-4 shrink-0 text-danger" />}
+      {ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-accent-fg" /> : <Ban className="mt-0.5 size-4 shrink-0 text-danger" />}
       <div>
         <div className="text-fg">{label}</div>
         {detail && <div className="break-all text-[12px] text-fg-3">{detail}</div>}

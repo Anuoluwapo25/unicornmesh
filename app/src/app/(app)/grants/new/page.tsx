@@ -267,7 +267,7 @@ export default function CreateGrantPage() {
                 <span
                   className={cx(
                     "grid size-5 place-items-center rounded-full text-[10px] font-semibold",
-                    i < step ? "bg-accent text-accent-ink" : i === step ? "bg-elev text-fg ring-2 ring-accent" : "bg-fg/[0.04] text-fg-3",
+                    i < step ? "bg-accent text-on-accent" : i === step ? "bg-elev text-fg ring-2 ring-accent" : "bg-fg/[0.04] text-fg-3",
                   )}
                 >
                   {i < step ? <Check className="size-3" /> : i + 1}
@@ -313,12 +313,12 @@ export default function CreateGrantPage() {
                               sel ? "bg-accent-soft/70 ring-2 ring-accent" : "ring-line hover:bg-fg/[0.02] hover:ring-line-2",
                             )}
                           >
-                            <FolderGit2 className={cx("mt-0.5 size-4 shrink-0", sel ? "text-accent" : "text-fg-3")} />
+                            <FolderGit2 className={cx("mt-0.5 size-4 shrink-0", sel ? "text-accent-fg" : "text-fg-3")} />
                             <div className="min-w-0">
                               <div className="truncate text-[13px] font-medium">{p.name}</div>
                               <div className="truncate font-mono text-[11px] text-fg-3">{repoName(p.repoUrl)} · {p.license || "—"}</div>
                             </div>
-                            {sel && <Check className="ml-auto size-4 shrink-0 text-accent" />}
+                            {sel && <Check className="ml-auto size-4 shrink-0 text-accent-fg" />}
                           </button>
                         );
                       })}
@@ -520,7 +520,7 @@ export default function CreateGrantPage() {
                       className={cx("rounded-xl p-4 text-left ring-1 transition", fundNow === v ? "bg-accent-soft/70 ring-2 ring-accent" : "ring-line hover:ring-line-2")}
                     >
                       <div className="flex items-center gap-2 text-[13px] font-medium">
-                        {v ? <Lock className="size-4 text-accent" /> : <FolderGit2 className="size-4 text-fg-3" />}
+                        {v ? <Lock className="size-4 text-accent-fg" /> : <FolderGit2 className="size-4 text-fg-3" />}
                         {v ? "Create and fund now" : "Create as draft"}
                       </div>
                       <div className="mt-1 text-xs leading-relaxed text-fg-3">
@@ -530,7 +530,7 @@ export default function CreateGrantPage() {
                   ))}
                 </div>
                 <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl bg-fg/[0.02] p-3 ring-1 ring-line">
-                  <input type="checkbox" checked={acknowledged} onChange={(e) => setAcknowledged(e.target.checked)} className="mt-0.5 size-4 accent-[#0e9f6e]" />
+                  <input type="checkbox" checked={acknowledged} onChange={(e) => setAcknowledged(e.target.checked)} className="mt-0.5 size-4 accent-[var(--color-accent)]" />
                   <span className="text-[13px] leading-relaxed text-fg-2">
                     I have checked every recipient address and percentage above. I understand they cannot be changed after funding, and that only the approver can release milestone payments.
                   </span>
@@ -655,7 +655,7 @@ function RecipientEditor({
         hint={`${list.length} of 8 recipients`}
         action={
           <div className="flex items-center gap-2">
-            <span className={cx("tabular rounded-full px-2.5 py-1 text-xs font-medium ring-1", ok ? "bg-accent/10 text-accent ring-accent/25" : "bg-warn/10 text-warn ring-warn/25")}>
+            <span className={cx("tabular rounded-full px-2.5 py-1 text-xs font-medium ring-1", ok ? "bg-accent/10 text-accent-fg ring-accent/25" : "bg-warn/10 text-warn ring-warn/25")}>
               {pct(sum)} / 100%
             </span>
             {!ok && (

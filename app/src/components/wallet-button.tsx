@@ -76,9 +76,9 @@ export function WalletButton({ className }: { className?: string }) {
         {detected.length === 0 ? (
           <div className="text-[13px] leading-relaxed text-fg-2">
             No Solana wallet was detected in this browser. Install{" "}
-            <a className="text-accent underline" href="https://phantom.com" target="_blank" rel="noreferrer">Phantom</a>,{" "}
-            <a className="text-accent underline" href="https://solflare.com" target="_blank" rel="noreferrer">Solflare</a> or{" "}
-            <a className="text-accent underline" href="https://backpack.app" target="_blank" rel="noreferrer">Backpack</a>, switch it to{" "}
+            <a className="text-accent-fg underline" href="https://phantom.com" target="_blank" rel="noreferrer">Phantom</a>,{" "}
+            <a className="text-accent-fg underline" href="https://solflare.com" target="_blank" rel="noreferrer">Solflare</a> or{" "}
+            <a className="text-accent-fg underline" href="https://backpack.app" target="_blank" rel="noreferrer">Backpack</a>, switch it to{" "}
             <b className="text-fg">Devnet</b>, then reload.
           </div>
         ) : (
@@ -95,7 +95,7 @@ export function WalletButton({ className }: { className?: string }) {
               >
                 <img src={w.adapter.icon} alt="" className="size-8 rounded-lg" />
                 <span className="flex-1 text-sm font-medium">{w.adapter.name}</span>
-                <span className="text-[11px] text-accent">Detected</span>
+                <span className="text-[11px] text-accent-fg">Detected</span>
               </button>
             ))}
             <p className="pt-3 text-xs text-fg-3">Make sure your wallet is set to Devnet.</p>

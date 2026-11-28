@@ -49,7 +49,7 @@ export function GrantCard({ grant, protocol }: { grant: GrantView; protocol: Pro
         <ProgressBar
           className="mt-3"
           segments={[
-            { value: Number(grant.totalReleased), color: "#0e9f6e", label: "Released" },
+            { value: Number(grant.totalReleased), color: "var(--color-green)", label: "Released" },
             { value: Number(outstanding > 0n ? outstanding : 0n), color: "rgba(18,20,23,.1)", label: "Committed" },
             { value: Number(grant.totalForfeited), color: "rgba(212,61,61,.5)", label: "Rejected" },
           ]}

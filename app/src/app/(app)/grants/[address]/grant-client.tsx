@@ -126,18 +126,17 @@ function ProgressRing({ value, size = 132 }: { value: number; size?: number }) {
   const c = 2 * Math.PI * r;
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(18,20,23,.08)" strokeWidth={12} />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" style={{ stroke: "var(--color-line-2)" }} strokeWidth={12} />
       <circle
         cx={size / 2}
         cy={size / 2}
         r={r}
         fill="none"
-        stroke="#0e9f6e"
+        style={{ stroke: "var(--color-green)", transition: "stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)" }}
         strokeWidth={12}
         strokeLinecap="round"
         strokeDasharray={c}
         strokeDashoffset={c * (1 - Math.min(1, Math.max(0, value)))}
-        style={{ transition: "stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)" }}
       />
     </svg>
   );
@@ -160,9 +159,9 @@ function GrantView({ bundle, protocol }: { bundle: GrantBundle; protocol: Protoc
       </Link>
 
       {/* Header */}
-      <section className="grain relative overflow-hidden rounded-[32px] bg-elev ring-1 ring-line">
-        <div className="pointer-events-none absolute -right-24 -top-32 size-[420px] rounded-full bg-[#c8f0dd] opacity-70 blur-[90px]" />
-        <div className="pointer-events-none absolute -bottom-40 left-1/3 size-[380px] rounded-full bg-[#e4ddff] opacity-60 blur-[90px]" />
+      <section className="card relative overflow-hidden rounded-[32px]">
+        <div className="pointer-events-none absolute -right-24 -top-32 size-[420px] rounded-full bg-green/15 blur-[90px]" />
+        <div className="pointer-events-none absolute -bottom-40 left-1/3 size-[380px] rounded-full bg-accent/15 blur-[90px]" />
         <div className="relative grid gap-8 p-6 sm:p-10 lg:grid-cols-[1fr_auto] lg:items-center">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -212,9 +211,9 @@ function GrantView({ bundle, protocol }: { bundle: GrantBundle; protocol: Protoc
                 </div>
               </div>
               <div className="space-y-1.5 text-[14px]">
-                <Line color="#0e9f6e" label="Paid out" value={grant.totalReleased} />
+                <Line color="var(--color-green)" label="Paid out" value={grant.totalReleased} />
                 <Line color="rgba(18,20,23,.2)" label="Still to pay" value={stillToPay > 0n ? stillToPay : 0n} />
-                {grant.totalForfeited > 0n && <Line color="#d43d3d" label="Not paid (rejected)" value={grant.totalForfeited} />}
+                {grant.totalForfeited > 0n && <Line color="var(--color-danger)" label="Not paid (rejected)" value={grant.totalForfeited} />}
               </div>
             </div>
           </div>
@@ -309,7 +308,7 @@ function RoleBanner({ bundle, people }: { bundle: GrantBundle; people: Person[] 
     title = nextForProject.status === "changesRequested" ? `The funder asked for more on “${nextForProject.title}”` : `Your next step: finish “${nextForProject.title}”`;
     body = `When it's done, submit your pull requests or release. Approval pays you ${mine ? pct(mine.bps) : ""} of ${usd(nextForProject.amount)} USDC, and your dependencies their share.`;
     action = (
-      <Button variant="secondary" className="bg-white ring-0" onClick={() => scrollTo(nextForProject.index)}>
+      <Button variant="secondary" className="bg-white text-ink ring-0 hover:bg-white/90" onClick={() => scrollTo(nextForProject.index)}>
         Go to milestone <ArrowDown className="size-4" />
       </Button>
     );
@@ -325,7 +324,7 @@ function RoleBanner({ bundle, people }: { bundle: GrantBundle; people: Person[] 
     title = mine.role === "project" ? "You're the funded project" : "This grant pays you as a dependency";
     body = (
       <>
-        You get {pct(mine.bps)} of each milestone: <b className="text-fg">{usd(mine.total)} USDC</b> in total, <b className="text-accent-2">{usd(mine.received)} USDC</b> paid so far.
+        You get {pct(mine.bps)} of each milestone: <b className="text-fg">{usd(mine.total)} USDC</b> in total, <b className="text-accent-fg">{usd(mine.received)} USDC</b> paid so far.
       </>
     );
     action = (
@@ -347,12 +346,12 @@ function RoleBanner({ bundle, people }: { bundle: GrantBundle; people: Person[] 
     <section
       className={cx(
         "flex flex-col gap-5 rounded-[28px] p-6 sm:flex-row sm:items-center sm:p-7",
-        tone === "dark" && "bg-fg text-white",
+        tone === "dark" && "bg-ink text-on-ink ring-1 ring-line",
         tone === "green" && "bg-accent-soft",
-        tone === "plain" && "bg-elev ring-1 ring-line",
+        tone === "plain" && "card",
       )}
     >
-      <span className={cx("grid size-12 shrink-0 place-items-center rounded-2xl", tone === "dark" ? "bg-white/10 text-[#3ee8a5]" : tone === "green" ? "bg-white text-accent" : "bg-elev-2 text-fg")}>{icon}</span>
+      <span className={cx("grid size-12 shrink-0 place-items-center rounded-2xl", tone === "dark" ? "bg-white/10 text-mint" : tone === "green" ? "bg-elev text-accent-fg" : "bg-elev-2 text-fg")}>{icon}</span>
       <div className="min-w-0 flex-1">
         <div className="text-[18px] font-semibold tracking-tight">{title}</div>
         {body && <div className={cx("mt-1 text-[15px] leading-relaxed", tone === "dark" ? "text-white/70" : "text-fg-2")}>{body}</div>}
@@ -556,9 +555,9 @@ function FunderPanel({ bundle }: { bundle: GrantBundle }) {
   };
 
   return (
-    <Card className="rounded-[28px] bg-fg p-6 text-white ring-0">
+    <Card className="rounded-[28px] !bg-ink p-6 text-on-ink">
       <div className="mb-1 flex items-center gap-2.5">
-        <span className="grid size-9 place-items-center rounded-xl bg-white/10 text-[#3ee8a5]">
+        <span className="grid size-9 place-items-center rounded-xl bg-white/10 text-mint">
           <Lock className="size-4" />
         </span>
         <h3 className="text-[16px] font-semibold tracking-tight">Your funding</h3>
@@ -570,7 +569,7 @@ function FunderPanel({ bundle }: { bundle: GrantBundle }) {
         </div>
         <div>
           <div className="text-[12px] text-white/50">You can withdraw</div>
-          <div className="tabular text-[22px] font-semibold text-[#3ee8a5]">{usd(withdrawable)}</div>
+          <div className="tabular text-[22px] font-semibold text-mint">{usd(withdrawable)}</div>
         </div>
       </div>
 
@@ -578,7 +577,7 @@ function FunderPanel({ bundle }: { bundle: GrantBundle }) {
         <>
           <p className="mt-4 text-[14px] leading-relaxed text-white/65">Depositing locks the milestones and who gets paid.</p>
           <Button
-            className="mt-4 w-full bg-[#3ee8a5] text-fg hover:bg-[#5cf0b8]"
+            className="mt-4 w-full bg-mint text-ink hover:bg-mint/85"
             size="lg"
             loading={busy === "fund"}
             disabled={grant.configuredCount !== grant.milestoneCount || (bal !== undefined && bal < toDeposit)}
@@ -593,7 +592,7 @@ function FunderPanel({ bundle }: { bundle: GrantBundle }) {
       <div className="mt-5 space-y-2">
         {grant.status !== "draft" && (
           <Button
-            className="w-full bg-white text-fg ring-0 hover:bg-white/90"
+            className="w-full bg-white text-ink ring-0 hover:bg-white/90"
             variant="secondary"
             disabled={withdrawable <= 0n}
             loading={busy === "withdraw"}

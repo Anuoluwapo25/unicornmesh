@@ -49,7 +49,7 @@ export default function ReviewPage() {
           ))}
         </div>
         <div className="hidden items-center gap-1.5 text-xs text-fg-3 sm:flex">
-          <ShieldCheck className="size-3.5 text-accent" /> AI never approves. A human signer always does.
+          <ShieldCheck className="size-3.5 text-accent-fg" /> AI never approves. A human signer always does.
         </div>
       </div>
 

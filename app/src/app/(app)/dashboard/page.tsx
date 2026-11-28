@@ -40,7 +40,7 @@ export default function Dashboard() {
           <>
             <Stat label="Total grants" value={grants.length} sub={`${data?.projects.length ?? 0} registered projects`} icon={<Layers className="size-4" />} />
             <Stat label="Committed" value={usd(deposited, true)} sub="USDC put into grants" icon={<Coins className="size-4" />} />
-            <Stat accent label="Paid out" value={<span className="text-[#3ee8a5]">{usd(distributed, true)}</span>} sub={`USDC to ${recipients.size} projects and maintainers`} icon={<Send className="size-4" />} />
+            <Stat accent label="Paid out" value={<span className="text-mint">{usd(distributed, true)}</span>} sub={`USDC to ${recipients.size} projects and maintainers`} icon={<Send className="size-4" />} />
             <Stat label="Active grants" value={active.length} sub={`${grants.filter((g) => g.status === "completed").length} completed`} icon={<CircleDollarSign className="size-4" />} />
             <Stat label="Awaiting review" value={<span className={pending.length ? "text-warn" : undefined}>{pending.length}</span>} sub="Milestones ready to approve" icon={<ClipboardCheck className="size-4" />} />
           </>
@@ -62,7 +62,7 @@ export default function Dashboard() {
                 return (
                   <li key={r.address.toBase58()} className="flex items-center gap-4 px-5 py-3.5">
                     <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent/10 ring-1 ring-accent/20">
-                      <CheckCircle2 className="size-4 text-accent" />
+                      <CheckCircle2 className="size-4 text-accent-fg" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <Link href={`/grants/${r.grant.toBase58()}`} className="block truncate text-[13px] font-medium hover:underline underline-offset-4">

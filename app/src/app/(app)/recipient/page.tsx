@@ -65,7 +65,7 @@ export default function RecipientPage() {
       ) : (
         <div className="space-y-6">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Stat accent label="Received through UnicornMesh" value={<span className="text-accent">{usd(view.received)}</span>} sub="USDC paid on-chain" icon={<CheckCircle2 className="size-4" />} />
+            <Stat accent label="Received through UnicornMesh" value={<span className="text-accent-fg">{usd(view.received)}</span>} sub="USDC paid on-chain" icon={<CheckCircle2 className="size-4" />} />
             <Stat label="Committed, not yet paid" value={usd(view.pending)} sub="Pending milestone approvals" icon={<Clock className="size-4" />} />
             <Stat label="Grants that fund you" value={view.grants} sub={`${view.allocations.length} milestone allocations`} icon={<Coins className="size-4" />} />
             <Stat label="Wallet USDC balance" value={bal !== undefined ? usd(bal) : "—"} sub="Current token account balance" icon={<Wallet2 className="size-4" />} />
@@ -120,7 +120,7 @@ function PaidCell({ record, at, amount }: { record: PublicKey; at: number; amoun
   const { data: sig } = useCreationSignature(record);
   return (
     <div className="flex flex-col items-end gap-0.5">
-      <span className="tabular text-xs font-medium text-accent">+{usd(amount)} · {timeAgo(at)}</span>
+      <span className="tabular text-xs font-medium text-accent-fg">+{usd(amount)} · {timeAgo(at)}</span>
       {sig && <TxLink sig={sig} label="tx" />}
     </div>
   );

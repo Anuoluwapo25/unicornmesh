@@ -45,11 +45,11 @@ export function Button({ variant = "secondary", size = "md", loading, className,
     size === "sm" && "h-9 px-4 text-[13px]",
     size === "md" && "h-11 px-5 text-[14px]",
     size === "lg" && "h-[52px] px-7 text-[15px]",
-    variant === "primary" && "bg-fg text-bg shadow-[0_6px_20px_-8px_rgb(0_0_0/0.6)] hover:bg-white",
-    variant === "accent" && "bg-accent text-white shadow-[0_6px_24px_-8px_rgb(124_58_237/0.7)] hover:bg-accent-2",
+    variant === "primary" && "bg-fg text-bg shadow-[0_6px_16px_-8px_rgb(0_0_0/0.45)] hover:bg-fg/85",
+    variant === "accent" && "bg-accent text-on-accent shadow-[0_8px_24px_-10px_var(--color-accent)] hover:bg-accent-2",
     variant === "secondary" && "bg-elev-2 text-fg ring-1 ring-line-2 hover:bg-elev-3",
-    variant === "outline" && "bg-transparent text-fg ring-1 ring-line-2 hover:bg-white/[0.04]",
-    variant === "ghost" && "text-fg-2 hover:bg-white/[0.05] hover:text-fg",
+    variant === "outline" && "bg-transparent text-fg ring-1 ring-line-2 hover:bg-fg/[0.04]",
+    variant === "ghost" && "text-fg-2 hover:bg-fg/[0.05] hover:text-fg",
     variant === "danger" && "bg-danger/10 text-danger hover:bg-danger/20",
     className,
   );
@@ -75,7 +75,7 @@ export function Button({ variant = "secondary", size = "md", loading, className,
 
 const TONES = {
   neutral: "bg-fg/[0.05] text-fg-2",
-  accent: "bg-accent-soft text-accent-2",
+  accent: "bg-accent-soft text-accent-fg",
   violet: "bg-violet/10 text-violet",
   sky: "bg-sky/10 text-sky",
   warn: "bg-warn/10 text-warn",
@@ -97,16 +97,16 @@ export function Stat({ label, value, sub, icon, accent }: { label: string; value
     <div
       className={cx(
         "relative overflow-hidden rounded-3xl p-6",
-        accent ? "bg-fg text-white shadow-[0_20px_40px_-20px_rgb(18_20_23/0.6)]" : "card",
+        accent ? "bg-ink text-on-ink ring-1 ring-line shadow-[0_20px_40px_-20px_rgb(0_0_0/0.5)]" : "card",
       )}
     >
-      {accent && <div className="pointer-events-none absolute -right-12 -top-12 size-40 rounded-full bg-[#3ee8a5]/25 blur-2xl" />}
-      <div className={cx("relative flex items-center justify-between text-[13px] font-medium", accent ? "text-white/70" : "text-fg-2")}>
+      {accent && <div className="pointer-events-none absolute -right-12 -top-12 size-40 rounded-full bg-mint/20 blur-2xl" />}
+      <div className={cx("relative flex items-center justify-between text-[13px] font-medium", accent ? "text-on-ink/70" : "text-fg-2")}>
         <span>{label}</span>
-        <span className={accent ? "text-[#3ee8a5]" : "text-fg-3"}>{icon}</span>
+        <span className={accent ? "text-mint" : "text-fg-3"}>{icon}</span>
       </div>
       <div className="tabular relative mt-4 text-[34px] font-semibold leading-none tracking-[-0.03em]">{value}</div>
-      {sub && <div className={cx("relative mt-2.5 text-[13px]", accent ? "text-white/60" : "text-fg-3")}>{sub}</div>}
+      {sub && <div className={cx("relative mt-2.5 text-[13px]", accent ? "text-on-ink/60" : "text-fg-3")}>{sub}</div>}
     </div>
   );
 }
@@ -134,7 +134,7 @@ export function Address({ value, label, link = true }: { value: PublicKey | stri
         }}
         className="rounded p-1 text-fg-3 hover:bg-fg/[0.05] hover:text-fg"
       >
-        {copied ? <Check className="size-3 text-accent" /> : <Copy className="size-3" />}
+        {copied ? <Check className="size-3 text-accent-fg" /> : <Copy className="size-3" />}
       </button>
     </span>
   );
@@ -142,7 +142,7 @@ export function Address({ value, label, link = true }: { value: PublicKey | stri
 
 export function TxLink({ sig, label = "View on Explorer" }: { sig: string; label?: string }) {
   return (
-    <a href={explorerUrl("tx", sig)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[13px] font-medium text-accent-2 hover:underline underline-offset-4">
+    <a href={explorerUrl("tx", sig)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[13px] font-medium text-accent-fg hover:underline underline-offset-4">
       {label}
       <ArrowUpRight className="size-3.5" />
     </a>
@@ -214,7 +214,7 @@ export function PageHeader({ eyebrow, title, body, actions }: { eyebrow?: ReactN
   return (
     <div className="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
       <div className="min-w-0">
-        {eyebrow && <div className="mb-3 text-[13px] font-medium uppercase tracking-[0.12em] text-accent-2">{eyebrow}</div>}
+        {eyebrow && <div className="mb-3 text-[13px] font-medium uppercase tracking-[0.12em] text-accent-fg">{eyebrow}</div>}
         <h1 className="display text-[40px] font-semibold leading-[1.05] tracking-[-0.035em] text-fg sm:text-[52px]">{title}</h1>
         {body && <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-fg-2">{body}</p>}
       </div>
@@ -233,7 +233,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal>
-      <div className="absolute inset-0 bg-fg/30 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
       <div className={cx("relative max-h-[92vh] w-full overflow-y-auto rounded-t-[28px] bg-elev shadow-2xl animate-fade-up sm:rounded-[28px]", wide ? "sm:max-w-2xl" : "sm:max-w-md")}>
         <div className="sticky top-0 z-10 flex items-center justify-between bg-elev/95 px-6 pb-3 pt-6 backdrop-blur">
           <h3 className="text-[19px] font-semibold tracking-tight">{title}</h3>
