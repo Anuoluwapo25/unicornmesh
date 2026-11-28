@@ -709,6 +709,249 @@
       ]
     },
     {
+      "name": "open_bond_from_deposit",
+      "docs": [
+        "Opens a bond from a contributor's pre-paid deposit (e.g. an x402 payment)."
+      ],
+      "discriminator": [
+        230,
+        93,
+        134,
+        156,
+        109,
+        51,
+        66,
+        211
+      ],
+      "accounts": [
+        {
+          "name": "checker",
+          "docs": [
+            "Pays rent and vouches that `contributor` authored the PR. It can only",
+            "open the bond the deposit was made for; the contributor is bound by seeds."
+          ],
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "policy"
+          ]
+        },
+        {
+          "name": "contributor",
+          "docs": [
+            "it receives any surplus and owns the bond's refund."
+          ]
+        },
+        {
+          "name": "policy",
+          "writable": true
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "policy"
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "relations": [
+            "policy"
+          ]
+        },
+        {
+          "name": "deposit_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  112,
+                  111,
+                  115,
+                  105,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "policy"
+              },
+              {
+                "kind": "arg",
+                "path": "args.pr_number"
+              },
+              {
+                "kind": "account",
+                "path": "contributor"
+              }
+            ]
+          }
+        },
+        {
+          "name": "deposit",
+          "writable": true
+        },
+        {
+          "name": "contributor_token",
+          "writable": true
+        },
+        {
+          "name": "contributor_record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  116,
+                  114,
+                  105,
+                  98,
+                  117,
+                  116,
+                  111,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "contributor"
+              }
+            ]
+          }
+        },
+        {
+          "name": "bond",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  111,
+                  110,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "policy"
+              },
+              {
+                "kind": "arg",
+                "path": "args.pr_number"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "OpenBondArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "reclaim_deposit",
+      "docs": [
+        "Returns a deposit to the contributor who made it. Anyone may call it."
+      ],
+      "discriminator": [
+        222,
+        204,
+        95,
+        219,
+        219,
+        250,
+        177,
+        33
+      ],
+      "accounts": [
+        {
+          "name": "caller",
+          "signer": true
+        },
+        {
+          "name": "contributor"
+        },
+        {
+          "name": "policy"
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "deposit_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  112,
+                  111,
+                  115,
+                  105,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "policy"
+              },
+              {
+                "kind": "arg",
+                "path": "pr_number"
+              },
+              {
+                "kind": "account",
+                "path": "contributor"
+              }
+            ]
+          }
+        },
+        {
+          "name": "deposit",
+          "writable": true
+        },
+        {
+          "name": "contributor_token",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "pr_number",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "record_verdict",
       "discriminator": [
         251,
@@ -1751,6 +1994,11 @@
       "code": 6040,
       "name": "ReasonRequired",
       "msg": "A forfeit must give a reason"
+    },
+    {
+      "code": 6041,
+      "name": "DepositTooSmall",
+      "msg": "The deposit does not cover the required bond"
     }
   ],
   "types": [
@@ -2850,6 +3098,14 @@
       "name": "CONTRIBUTOR_SEED",
       "type": "bytes",
       "value": "[99, 111, 110, 116, 114, 105, 98, 117, 116, 111, 114]"
+    },
+    {
+      "name": "DEPOSIT_SEED",
+      "docs": [
+        "Owner of a contributor's pre-paid (e.g. x402) bond deposit for one PR."
+      ],
+      "type": "bytes",
+      "value": "[100, 101, 112, 111, 115, 105, 116]"
     },
     {
       "name": "DISTRIBUTION_SEED",

@@ -715,6 +715,249 @@ export type Unicornmesh = {
       ]
     },
     {
+      "name": "openBondFromDeposit",
+      "docs": [
+        "Opens a bond from a contributor's pre-paid deposit (e.g. an x402 payment)."
+      ],
+      "discriminator": [
+        230,
+        93,
+        134,
+        156,
+        109,
+        51,
+        66,
+        211
+      ],
+      "accounts": [
+        {
+          "name": "checker",
+          "docs": [
+            "Pays rent and vouches that `contributor` authored the PR. It can only",
+            "open the bond the deposit was made for; the contributor is bound by seeds."
+          ],
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "policy"
+          ]
+        },
+        {
+          "name": "contributor",
+          "docs": [
+            "it receives any surplus and owns the bond's refund."
+          ]
+        },
+        {
+          "name": "policy",
+          "writable": true
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "policy"
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "relations": [
+            "policy"
+          ]
+        },
+        {
+          "name": "depositAuthority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  112,
+                  111,
+                  115,
+                  105,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "policy"
+              },
+              {
+                "kind": "arg",
+                "path": "args.pr_number"
+              },
+              {
+                "kind": "account",
+                "path": "contributor"
+              }
+            ]
+          }
+        },
+        {
+          "name": "deposit",
+          "writable": true
+        },
+        {
+          "name": "contributorToken",
+          "writable": true
+        },
+        {
+          "name": "contributorRecord",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  116,
+                  114,
+                  105,
+                  98,
+                  117,
+                  116,
+                  111,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "contributor"
+              }
+            ]
+          }
+        },
+        {
+          "name": "bond",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  111,
+                  110,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "policy"
+              },
+              {
+                "kind": "arg",
+                "path": "args.pr_number"
+              }
+            ]
+          }
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "openBondArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "reclaimDeposit",
+      "docs": [
+        "Returns a deposit to the contributor who made it. Anyone may call it."
+      ],
+      "discriminator": [
+        222,
+        204,
+        95,
+        219,
+        219,
+        250,
+        177,
+        33
+      ],
+      "accounts": [
+        {
+          "name": "caller",
+          "signer": true
+        },
+        {
+          "name": "contributor"
+        },
+        {
+          "name": "policy"
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "depositAuthority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  112,
+                  111,
+                  115,
+                  105,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "policy"
+              },
+              {
+                "kind": "arg",
+                "path": "prNumber"
+              },
+              {
+                "kind": "account",
+                "path": "contributor"
+              }
+            ]
+          }
+        },
+        {
+          "name": "deposit",
+          "writable": true
+        },
+        {
+          "name": "contributorToken",
+          "writable": true
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "prNumber",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "recordVerdict",
       "discriminator": [
         251,
@@ -1757,6 +2000,11 @@ export type Unicornmesh = {
       "code": 6040,
       "name": "reasonRequired",
       "msg": "A forfeit must give a reason"
+    },
+    {
+      "code": 6041,
+      "name": "depositTooSmall",
+      "msg": "The deposit does not cover the required bond"
     }
   ],
   "types": [
@@ -2856,6 +3104,14 @@ export type Unicornmesh = {
       "name": "contributorSeed",
       "type": "bytes",
       "value": "[99, 111, 110, 116, 114, 105, 98, 117, 116, 111, 114]"
+    },
+    {
+      "name": "depositSeed",
+      "docs": [
+        "Owner of a contributor's pre-paid (e.g. x402) bond deposit for one PR."
+      ],
+      "type": "bytes",
+      "value": "[100, 101, 112, 111, 115, 105, 116]"
     },
     {
       "name": "distributionSeed",

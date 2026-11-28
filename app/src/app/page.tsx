@@ -122,7 +122,7 @@ export default function Landing() {
 
         <ol className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {[
-            { icon: GitPullRequest, t: "A stranger opens a PR", b: "The bot asks for a small USDC bond. Members, earlier contributors and assigned issues are exempt. No bond in 24 hours, the PR closes." },
+            { icon: GitPullRequest, t: "A stranger opens a PR", b: "The bot asks for a small USDC bond. AI agents pay it themselves over x402, in one HTTP call. Members and assigned issues are exempt." },
             { icon: FileSearch, t: "Checks look for facts", b: "Failing CI, imports of files that don't exist, calls to functions that exist nowhere in the code. Each finding cites file and line." },
             { icon: Scale, t: "A signed verdict lands on-chain", b: "Pass, Slop or Unsure. The report's fingerprint is stored on Solana, so an edited comment no longer verifies." },
             { icon: HandCoins, t: "Money follows the verdict", b: "Pass or merged: refunded automatically. Slop: the maintainer may forfeit it. Unsure: a human decides." },

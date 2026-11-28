@@ -39,3 +39,7 @@ export const findBond = (programId: PublicKey, policy: PublicKey, prNumber: BN |
 
 export const findContributor = (programId: PublicKey, wallet: PublicKey) =>
   PublicKey.findProgramAddressSync([enc("contributor"), wallet.toBuffer()], programId)[0];
+
+/** Owner of a contributor's pre-paid bond deposit (e.g. an x402 payment) for one PR. */
+export const findDepositAuthority = (programId: PublicKey, policy: PublicKey, prNumber: BN | number | bigint, contributor: PublicKey) =>
+  PublicKey.findProgramAddressSync([enc("deposit"), policy.toBuffer(), u64(prNumber), contributor.toBuffer()], programId)[0];

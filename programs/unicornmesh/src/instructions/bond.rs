@@ -165,18 +165,26 @@ pub struct OpenBond<'info> {
     pub system_program: Program<'info, System>,
 }
 
-pub fn handle_open_bond(ctx: Context<OpenBond>, args: OpenBondArgs) -> Result<()> {
+/// Shared bookkeeping for a new bond: prices it, updates the policy and the
+/// contributor's record, and fills in the bond. Returns the price to collect.
+#[allow(clippy::too_many_arguments)]
+fn register_open(
+    policy: &mut BondPolicy,
+    policy_key: Pubkey,
+    record: &mut ContributorRecord,
+    record_bump: u8,
+    b: &mut Bond,
+    bond_bump: u8,
+    contributor: Pubkey,
+    args: OpenBondArgs,
+    now: i64,
+) -> Result<u64> {
     check_len(&args.pr_url, MAX_URL_LEN)?;
-    let now = Clock::get()?.unix_timestamp;
-    let contributor = ctx.accounts.contributor.key();
-    let policy = &mut ctx.accounts.policy;
-    let record = &mut ctx.accounts.contributor_record;
     require!(policy.active, UnicornMeshError::BondPolicyPaused);
-
     if record.wallet == Pubkey::default() {
         record.wallet = contributor;
         record.first_bond_at = now;
-        record.bump = ctx.bumps.contributor_record;
+        record.bump = record_bump;
     }
 
     let price = policy.pricing.quote(policy.open_bonds, record);
@@ -192,8 +200,7 @@ pub fn handle_open_bond(ctx: Context<OpenBond>, args: OpenBondArgs) -> Result<()
     record.total_bonded = record.total_bonded.checked_add(price).ok_or_else(overflow)?;
     record.last_bond_at = now;
 
-    let b = &mut ctx.accounts.bond;
-    b.policy = policy.key();
+    b.policy = policy_key;
     b.contributor = contributor;
     b.pr_number = args.pr_number;
     b.pr_url = args.pr_url;
@@ -204,8 +211,24 @@ pub fn handle_open_bond(ctx: Context<OpenBond>, args: OpenBondArgs) -> Result<()
     b.verdict = Verdict::None;
     b.opened_at = now;
     b.decision_deadline = now.checked_add(policy.decision_window_secs).ok_or_else(overflow)?;
-    b.bump = ctx.bumps.bond;
+    b.bump = bond_bump;
+    Ok(price)
+}
 
+pub fn handle_open_bond(ctx: Context<OpenBond>, args: OpenBondArgs) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    let policy_key = ctx.accounts.policy.key();
+    let price = register_open(
+        &mut ctx.accounts.policy,
+        policy_key,
+        &mut ctx.accounts.contributor_record,
+        ctx.bumps.contributor_record,
+        &mut ctx.accounts.bond,
+        ctx.bumps.bond,
+        ctx.accounts.contributor.key(),
+        args,
+        now,
+    )?;
     token::transfer_checked(
         CpiContext::new(
             ctx.accounts.token_program.key(),
@@ -217,6 +240,180 @@ pub fn handle_open_bond(ctx: Context<OpenBond>, args: OpenBondArgs) -> Result<()
             },
         ),
         price,
+        ctx.accounts.mint.decimals,
+    )
+}
+
+// ───────────────────────── Deposits (x402) ─────────────────────────
+//
+// A contributor (often an AI agent) can pay a bond with a plain USDC
+// transfer, e.g. an x402 payment, instead of signing `open_bond`. They pay
+// into a deposit account owned by a PDA derived from
+// (policy, PR number, contributor wallet). The program lets that money go
+// only two places: into that contributor's bond for that PR, or back to that
+// contributor. Nobody else, the bot included, can redirect it.
+
+#[derive(Accounts)]
+#[instruction(args: OpenBondArgs)]
+pub struct OpenBondFromDeposit<'info> {
+    /// Pays rent and vouches that `contributor` authored the PR. It can only
+    /// open the bond the deposit was made for; the contributor is bound by seeds.
+    #[account(mut)]
+    pub checker: Signer<'info>,
+    /// CHECK: the contributor's wallet. Bound to the deposit by its PDA seeds;
+    /// it receives any surplus and owns the bond's refund.
+    pub contributor: UncheckedAccount<'info>,
+    #[account(
+        mut,
+        has_one = checker @ UnicornMeshError::Unauthorized,
+        has_one = mint @ UnicornMeshError::InvalidMint,
+        has_one = vault @ UnicornMeshError::InvalidTokenAccount
+    )]
+    pub policy: Box<Account<'info, BondPolicy>>,
+    pub mint: Box<Account<'info, Mint>>,
+    #[account(mut)]
+    pub vault: Box<Account<'info, TokenAccount>>,
+    /// CHECK: PDA that owns the deposit token account. Holds no data.
+    #[account(
+        seeds = [DEPOSIT_SEED, policy.key().as_ref(), &args.pr_number.to_le_bytes(), contributor.key().as_ref()],
+        bump
+    )]
+    pub deposit_authority: UncheckedAccount<'info>,
+    #[account(
+        mut,
+        constraint = deposit.mint == policy.mint @ UnicornMeshError::InvalidMint,
+        constraint = deposit.owner == deposit_authority.key() @ UnicornMeshError::InvalidTokenAccount
+    )]
+    pub deposit: Box<Account<'info, TokenAccount>>,
+    #[account(
+        mut,
+        constraint = contributor_token.mint == policy.mint @ UnicornMeshError::InvalidMint,
+        constraint = contributor_token.owner == contributor.key() @ UnicornMeshError::InvalidTokenAccount
+    )]
+    pub contributor_token: Box<Account<'info, TokenAccount>>,
+    #[account(
+        init_if_needed,
+        payer = checker,
+        space = 8 + ContributorRecord::INIT_SPACE,
+        seeds = [CONTRIBUTOR_SEED, contributor.key().as_ref()],
+        bump
+    )]
+    pub contributor_record: Box<Account<'info, ContributorRecord>>,
+    #[account(
+        init,
+        payer = checker,
+        space = 8 + Bond::INIT_SPACE,
+        seeds = [BOND_SEED, policy.key().as_ref(), &args.pr_number.to_le_bytes()],
+        bump
+    )]
+    pub bond: Box<Account<'info, Bond>>,
+    pub token_program: Program<'info, Token>,
+    pub system_program: Program<'info, System>,
+}
+
+pub fn handle_open_bond_from_deposit(ctx: Context<OpenBondFromDeposit>, args: OpenBondArgs) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    let pr = args.pr_number.to_le_bytes();
+    let policy_key = ctx.accounts.policy.key();
+    let contributor = ctx.accounts.contributor.key();
+    let price = register_open(
+        &mut ctx.accounts.policy,
+        policy_key,
+        &mut ctx.accounts.contributor_record,
+        ctx.bumps.contributor_record,
+        &mut ctx.accounts.bond,
+        ctx.bumps.bond,
+        contributor,
+        args,
+        now,
+    )?;
+    let available = ctx.accounts.deposit.amount;
+    require!(available >= price, UnicornMeshError::DepositTooSmall);
+
+    let bump = [ctx.bumps.deposit_authority];
+    let seeds: &[&[u8]] = &[DEPOSIT_SEED, policy_key.as_ref(), &pr, contributor.as_ref(), &bump];
+    let a = &ctx.accounts;
+    let (program, decimals) = (a.token_program.key(), a.mint.decimals);
+    let (from, mint, auth) = (a.deposit.to_account_info(), a.mint.to_account_info(), a.deposit_authority.to_account_info());
+    pda_transfer(program, from.clone(), mint.clone(), a.vault.to_account_info(), auth.clone(), seeds, price, decimals)?;
+    // Anything paid above the price goes straight back to the contributor.
+    let surplus = available - price;
+    if surplus > 0 {
+        pda_transfer(program, from, mint, a.contributor_token.to_account_info(), auth, seeds, surplus, decimals)?;
+    }
+    Ok(())
+}
+
+#[derive(Accounts)]
+#[instruction(pr_number: u64)]
+pub struct ReclaimDeposit<'info> {
+    pub caller: Signer<'info>,
+    /// CHECK: the contributor's wallet; the deposit's PDA seeds bind it.
+    pub contributor: UncheckedAccount<'info>,
+    pub policy: Box<Account<'info, BondPolicy>>,
+    #[account(address = policy.mint @ UnicornMeshError::InvalidMint)]
+    pub mint: Box<Account<'info, Mint>>,
+    /// CHECK: PDA that owns the deposit token account. Holds no data.
+    #[account(
+        seeds = [DEPOSIT_SEED, policy.key().as_ref(), &pr_number.to_le_bytes(), contributor.key().as_ref()],
+        bump
+    )]
+    pub deposit_authority: UncheckedAccount<'info>,
+    #[account(
+        mut,
+        constraint = deposit.mint == policy.mint @ UnicornMeshError::InvalidMint,
+        constraint = deposit.owner == deposit_authority.key() @ UnicornMeshError::InvalidTokenAccount
+    )]
+    pub deposit: Box<Account<'info, TokenAccount>>,
+    #[account(
+        mut,
+        constraint = contributor_token.mint == policy.mint @ UnicornMeshError::InvalidMint,
+        constraint = contributor_token.owner == contributor.key() @ UnicornMeshError::InvalidTokenAccount
+    )]
+    pub contributor_token: Box<Account<'info, TokenAccount>>,
+    pub token_program: Program<'info, Token>,
+}
+
+#[allow(clippy::too_many_arguments)]
+fn pda_transfer<'a>(
+    token_program: Pubkey,
+    from: AccountInfo<'a>,
+    mint: AccountInfo<'a>,
+    to: AccountInfo<'a>,
+    authority: AccountInfo<'a>,
+    seeds: &[&[u8]],
+    amount: u64,
+    decimals: u8,
+) -> Result<()> {
+    token::transfer_checked(
+        CpiContext::new_with_signer(token_program, TransferChecked { from, mint, to, authority }, &[seeds]),
+        amount,
+        decimals,
+    )
+}
+
+/// Sends a deposit back to the contributor who made it. Anyone may call it:
+/// the money can only go to that contributor, so there is nothing to abuse.
+pub fn handle_reclaim_deposit(ctx: Context<ReclaimDeposit>, pr_number: u64) -> Result<()> {
+    let amount = ctx.accounts.deposit.amount;
+    require!(amount > 0, UnicornMeshError::NothingToWithdraw);
+    let policy_key = ctx.accounts.policy.key();
+    let contributor = ctx.accounts.contributor.key();
+    let pr = pr_number.to_le_bytes();
+    let bump = [ctx.bumps.deposit_authority];
+    let seeds: &[&[u8]] = &[DEPOSIT_SEED, policy_key.as_ref(), &pr, contributor.as_ref(), &bump];
+    token::transfer_checked(
+        CpiContext::new_with_signer(
+            ctx.accounts.token_program.key(),
+            TransferChecked {
+                from: ctx.accounts.deposit.to_account_info(),
+                mint: ctx.accounts.mint.to_account_info(),
+                to: ctx.accounts.contributor_token.to_account_info(),
+                authority: ctx.accounts.deposit_authority.to_account_info(),
+            },
+            &[seeds],
+        ),
+        amount,
         ctx.accounts.mint.decimals,
     )
 }

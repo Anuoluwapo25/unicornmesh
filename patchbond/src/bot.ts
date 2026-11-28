@@ -129,6 +129,8 @@ export class PatchBondBot {
       `1. Comment \`/patchbond wallet <your Solana address>\` on this PR (it proves the wallet is yours).`,
       `2. Open **[the bond page](${this.link(repo, pull.number)})**, connect that wallet and post the bond. You need no SOL; the bot pays the fees.`,
       "",
+      `**AI agents** can pay with one HTTP call over [x402](https://x402.org): \`GET ${this.cfg.publicUrl}/api/patchbond/x402/${repo}/${pull.number}?wallet=<address>\` (after step 1).`,
+      "",
       `If no bond is posted within ${PAYMENT_WINDOW_HOURS} hours, this PR will be closed. You can reopen it later.`,
       "",
       "<details><summary>How the money works</summary>",
@@ -202,6 +204,63 @@ export class PatchBondBot {
       author: pull.user.login,
       title: pull.title,
     };
+  }
+
+  /**
+   * x402 terms for a bond: same checks as `prepareBond` (open PR, policy, the
+   * PR author linked this wallet, no bond yet), then the payer's deposit
+   * address and exact price. Creates the deposit token account if needed,
+   * because an x402 payment can only pay into an existing account.
+   */
+  async x402Terms(repo: string, n: number, wallet: PublicKey) {
+    const pull = await this.gh.getPull(repo, n);
+    if (pull.state !== "open") throw new BotError(409, "This pull request is not open.");
+    const policy = await this.policyFor(repo);
+    if (!policy?.active) throw new BotError(404, "This repository is not using PatchBond.");
+    if (await this.bondFor(policy, n)) throw new BotError(409, "This pull request already has a bond.");
+    const linked = this.linkedWallet(pull, await this.gh.listComments(repo, n));
+    if (!linked || !linked.equals(wallet)) {
+      throw new BotError(403, `Comment \`/patchbond wallet ${wallet.toBase58()}\` on the pull request first, from @${pull.user.login}.`, {
+        command: `/patchbond wallet ${wallet.toBase58()}`,
+      });
+    }
+    const quote = await this.client.quoteBond(policy.address, wallet);
+    const { authority } = this.client.depositAddresses(policy.address, policy.mint, n, wallet);
+    await this.client.send([this.client.createDepositAccountIx(policy.address, policy.mint, n, wallet)]);
+    return {
+      payTo: authority.toBase58(),
+      mint: policy.mint.toBase58(),
+      amount: quote.toString(),
+      bond: this.client.bondPda(policy.address, n).toBase58(),
+    };
+  }
+
+  /**
+   * After an x402 payment settles: open the bond from the deposit (the program
+   * binds it to the payer), then mark the PR and run the checks.
+   */
+  async openFromDeposit(repo: string, n: number, wallet: PublicKey, waitMs = 60_000): Promise<Outcome> {
+    const pull = await this.gh.getPull(repo, n);
+    const policy = await this.policyFor(repo);
+    if (!policy) throw new BotError(404, "This repository is not using PatchBond.");
+    const { token } = this.client.depositAddresses(policy.address, policy.mint, n, wallet);
+    const quote = await this.client.quoteBond(policy.address, wallet);
+    for (const start = Date.now(); ; ) {
+      const bal = await this.client.connection.getTokenAccountBalance(token, "confirmed").catch(() => null);
+      if (bal && BigInt(bal.value.amount) >= quote) break;
+      if (Date.now() - start > waitMs) throw new BotError(408, "The payment has not arrived yet. It stays safe in the deposit and can be reclaimed.");
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    const { ixs } = await this.client.openBondFromDepositIx({
+      policy: policy.address,
+      contributor: wallet,
+      prNumber: n,
+      prUrl: pull.html_url,
+      headSha: pull.head.sha,
+      maxPrice: BigInt((await this.client.connection.getTokenAccountBalance(token, "confirmed")).value.amount),
+    });
+    await this.client.send(ixs);
+    return this.confirmBond(repo, n);
   }
 
   /** Called after the contributor's transaction lands: marks the PR and starts the review. */

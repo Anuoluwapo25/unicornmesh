@@ -23,6 +23,7 @@ import {
   findBondPolicy,
   findBondVault,
   findContributor,
+  findDepositAuthority,
   findDistribution,
   findGrant,
   findMilestone,
@@ -104,6 +105,8 @@ export class UnicornMeshClient {
   bondVaultPda = (policy: PublicKey) => findBondVault(this.programId, policy);
   bondPda = (policy: PublicKey, prNumber: number | bigint) => findBond(this.programId, policy, prNumber);
   contributorPda = (wallet: PublicKey) => findContributor(this.programId, wallet);
+  depositAuthorityPda = (policy: PublicKey, prNumber: number | bigint, contributor: PublicKey) =>
+    findDepositAuthority(this.programId, policy, prNumber, contributor);
 
   // ───────────────────── Instruction builders ─────────────────────
 
@@ -385,6 +388,64 @@ export class UnicornMeshClient {
       })
       .instruction();
     return { ix, bond };
+  }
+
+  /**
+   * The address a contributor pays to pre-fund a bond (e.g. via x402): the
+   * deposit authority PDA and its USDC token account. Money there can only
+   * become that contributor's bond for that PR, or go back to them.
+   */
+  depositAddresses(policy: PublicKey, mint: PublicKey, prNumber: number | bigint, contributor: PublicKey) {
+    const authority = this.depositAuthorityPda(policy, prNumber, contributor);
+    return { authority, token: getAssociatedTokenAddressSync(mint, authority, true) };
+  }
+
+  /** Idempotently creates the deposit token account (payers must pay into an existing account). */
+  createDepositAccountIx(policy: PublicKey, mint: PublicKey, prNumber: number | bigint, contributor: PublicKey) {
+    const { authority, token } = this.depositAddresses(policy, mint, prNumber, contributor);
+    return createAssociatedTokenAccountIdempotentInstruction(this.wallet, token, authority, mint);
+  }
+
+  /** Checker (this wallet) turns a contributor's deposit into their bond; surplus goes back to them. */
+  async openBondFromDepositIx(p: { policy: PublicKey; contributor: PublicKey; prNumber: number | bigint; prUrl: string; headSha: string; maxPrice: bigint }) {
+    const pol = await this.program.account.bondPolicy.fetch(p.policy);
+    if (!/^[0-9a-f]{40}$/i.test(p.headSha)) throw new Error("headSha must be a 40-char hex commit SHA");
+    const { authority, token } = this.depositAddresses(p.policy, pol.mint, p.prNumber, p.contributor);
+    const contributorToken = getAssociatedTokenAddressSync(pol.mint, p.contributor, true);
+    const bond = this.bondPda(p.policy, p.prNumber);
+    const pre = createAssociatedTokenAccountIdempotentInstruction(this.wallet, contributorToken, p.contributor, pol.mint);
+    const ix = await this.program.methods
+      .openBondFromDeposit({ prNumber: bn(p.prNumber), prUrl: p.prUrl, headSha: Array.from(Buffer.from(p.headSha, "hex")), maxPrice: bn(p.maxPrice) })
+      .accountsPartial({
+        checker: this.wallet,
+        contributor: p.contributor,
+        policy: p.policy,
+        mint: pol.mint,
+        vault: pol.vault,
+        depositAuthority: authority,
+        deposit: token,
+        contributorToken,
+        contributorRecord: this.contributorPda(p.contributor),
+        bond,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
+      })
+      .instruction();
+    return { ixs: [pre, ix], bond };
+  }
+
+  /** Anyone: returns a deposit to the contributor who made it. */
+  async reclaimDepositIxs(policy: PublicKey, prNumber: number | bigint, contributor: PublicKey) {
+    const pol = await this.program.account.bondPolicy.fetch(policy);
+    const { authority, token } = this.depositAddresses(policy, pol.mint, prNumber, contributor);
+    const contributorToken = getAssociatedTokenAddressSync(pol.mint, contributor, true);
+    return [
+      createAssociatedTokenAccountIdempotentInstruction(this.wallet, contributorToken, contributor, pol.mint),
+      await this.program.methods
+        .reclaimDeposit(bn(prNumber))
+        .accountsPartial({ caller: this.wallet, contributor, policy, mint: pol.mint, depositAuthority: authority, deposit: token, contributorToken, tokenProgram: TOKEN_PROGRAM_ID })
+        .instruction(),
+    ];
   }
 
   /** Checker (this wallet) posts its signed verdict. Moves no money. */

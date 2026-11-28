@@ -85,4 +85,6 @@ pub enum UnicornMeshError {
     NothingToDispute,
     #[msg("A forfeit must give a reason")]
     ReasonRequired,
+    #[msg("The deposit does not cover the required bond")]
+    DepositTooSmall,
 }

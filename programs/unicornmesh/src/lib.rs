@@ -125,6 +125,16 @@ pub mod unicornmesh {
         instructions::bond::handle_open_bond(ctx, args)
     }
 
+    /// Opens a bond from a contributor's pre-paid deposit (e.g. an x402 payment).
+    pub fn open_bond_from_deposit(ctx: Context<OpenBondFromDeposit>, args: OpenBondArgs) -> Result<()> {
+        instructions::bond::handle_open_bond_from_deposit(ctx, args)
+    }
+
+    /// Returns a deposit to the contributor who made it. Anyone may call it.
+    pub fn reclaim_deposit(ctx: Context<ReclaimDeposit>, pr_number: u64) -> Result<()> {
+        instructions::bond::handle_reclaim_deposit(ctx, pr_number)
+    }
+
     pub fn record_verdict(
         ctx: Context<RecordVerdict>,
         verdict: Verdict,

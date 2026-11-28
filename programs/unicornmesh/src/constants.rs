@@ -43,6 +43,9 @@ pub const BOND_VAULT_SEED: &[u8] = b"bond_vault";
 pub const BOND_SEED: &[u8] = b"bond";
 #[constant]
 pub const CONTRIBUTOR_SEED: &[u8] = b"contributor";
+/// Owner of a contributor's pre-paid (e.g. x402) bond deposit for one PR.
+#[constant]
+pub const DEPOSIT_SEED: &[u8] = b"deposit";
 
 /// Default time the maintainer has to decide on a bond: 7 days. After it,
 /// anyone can refund the bond. Money is never stuck with an absent maintainer.

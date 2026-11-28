@@ -26,7 +26,7 @@ See [COMPETITIVE_ANALYSIS.md](COMPETITIVE_ANALYSIS.md) for how this relates to D
 
 | Component | Status |
 |---|---|
-| Anchor program (20 instructions) | ✅ Built. **108 passing tests** (grants, bonds, bot end-to-end, checker) + 7 Rust unit tests |
+| Anchor program (20 instructions) | ✅ Built. **120 passing tests** (grants, bonds, x402 deposits, bot end-to-end, checker) + 7 Rust unit tests |
 | PatchBond (refundable PR bonds) | ✅ On-chain escrow, checker engine, signed reports, GitHub bot, bond page, `yarn demo:patchbond` · ⏳ not yet run against a live GitHub repo |
 | End-to-end demo with real SPL token transfers | ✅ Verified on a local validator: 240 / 100 / 60 USDC paid, 600 left in escrow (see below) |
 | Web app (Next.js 16) | ✅ Builds; all pages render against live program state |
@@ -91,6 +91,27 @@ Facts come with file, line and the offending source line, so anyone can check th
 
 The report is canonical JSON. Its SHA-256 is written on-chain into the bond (`verdict_hash`), and the checker signs it with ed25519 using the key the policy names. The full JSON is posted in the PR comment. The bond page recomputes the hash from the comment and checks it against the chain and the signature. If anyone edits the comment, it no longer verifies.
 
+### x402: AI agents pay their own bond over HTTP
+
+AI coding agents open most of the unsolicited PRs, so PatchBond lets them pay a bond with one HTTP call, using the open [x402](https://x402.org) payment protocol (official `@x402/*` V2 packages, Solana `exact` scheme):
+
+```
+GET /api/patchbond/x402/{owner}/{repo}/{pr}?wallet=<payer>
+→ 402 Payment Required: pay 0.50 USDC to <this payer's escrow address>
+→ the agent's x402 client pays and retries
+→ 200: the bond opens, the checks run, the verdict is posted on the PR
+```
+
+A standard x402 payment is a plain transfer to an address. Sending it to the bot's wallet would make the bot a custodian. Instead, each payer gets **their own escrow address**, a PDA derived from (policy, PR number, payer wallet). The program lets that money do only two things: become **that payer's** bond for **that** PR (`open_bond_from_deposit`), or go **back to that payer** (`reclaim_deposit`, callable by anyone). Not even the bot can redirect it.
+
+- **Self-hosted facilitator:** the checker key verifies and settles payments and pays the network fee. The agent needs USDC and no SOL, and no third party sits in the payment path.
+- **No charge for a bond that can't open:** requests are validated before a price is quoted. The PR must be open, the repo protected, the wallet linked by the PR author, and the PR without a bond.
+- **Overpayment is returned automatically.** If the payment doesn't land, the deposit can be reclaimed by anyone, and only to the payer.
+
+```bash
+RPC_URL=https://api.devnet.solana.com yarn demo:x402   # an agent with 0 SOL pays, passes, gets every cent back
+```
+
 ### The bot
 
 `patchbond/` holds the engine, the reports and the bot. `app/src/app/api/patchbond/*` exposes it to GitHub, and `/bond/{owner}/{repo}/{pr}` is the page contributors and maintainers use.
@@ -142,6 +163,8 @@ tests/unicornmesh.ts      35 grant integration tests (mocha, local validator)
 tests/bonds.ts            30 PatchBond program tests
 tests/bot.ts              17 bot end-to-end tests (real program, simulated GitHub)
 tests/checker.ts          26 checker, report and tarball tests
+tests/deposits.ts         8 x402 deposit tests (escrow bound to the payer)
+tests/x402.ts             4 end-to-end x402 tests (official client and server)
 sdk/                    @unicornmesh/sdk: TypeScript client, PDAs, split maths
 patchbond/              @unicornmesh/patchbond: checker engine, signed reports, GitHub bot
 app/                    Next.js web app (bond page: app/src/app/(app)/bond, API: app/src/app/api/patchbond)
@@ -156,7 +179,7 @@ Requirements: Rust, Solana CLI ≥ 2.x, Anchor CLI 1.0.x, Node ≥ 20, Yarn 1.
 ```bash
 yarn install                       # installs root, sdk and app workspaces
 anchor build && yarn sync-idl      # builds the program and copies the IDL into the SDK
-anchor test --validator legacy     # 108 tests on a fresh local validator
+anchor test --validator legacy     # 120 tests on a fresh local validator
 ```
 
 Run the full stack locally:
