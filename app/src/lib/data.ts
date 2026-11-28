@@ -137,3 +137,33 @@ export function useSolBalance(owner?: PublicKey | null) {
     refetchInterval: 30_000,
   });
 }
+
+/** Every PatchBond policy and bond on-chain, with each policy's repository (from its project profile). */
+export interface BondData {
+  policies: (import("@unicornmesh/sdk").BondPolicyView & { repo: string })[];
+  bonds: (import("@unicornmesh/sdk").BondView & { repo: string })[];
+}
+
+export function usePatchBond() {
+  const hydrated = useHydrated();
+  const client = useClient();
+  const q = useQuery<BondData>({
+    queryKey: ["patchbond", PROGRAM_ID.toBase58()],
+    queryFn: async () => {
+      const [policies, bonds, projects] = await Promise.all([client.fetchBondPolicies(), client.fetchBonds(), client.fetchProjects()]);
+      const repoOf = (project: PublicKey) => {
+        const url = projects.find((p) => p.address.equals(project))?.repoUrl ?? "";
+        return url.replace(/^https?:\/\/(www\.)?github\.com\//i, "").replace(/\.git$|\/+$/g, "") || "unknown/repo";
+      };
+      const withRepo = policies.map((p) => ({ ...p, repo: repoOf(p.project) }));
+      return {
+        policies: withRepo,
+        bonds: bonds.map((b) => ({ ...b, repo: withRepo.find((p) => p.address.equals(b.policy))?.repo ?? "unknown/repo" })),
+      };
+    },
+    staleTime: 10_000,
+    refetchInterval: 30_000,
+  });
+  if (!hydrated) return { ...q, data: undefined, isLoading: true } as typeof q;
+  return q;
+}

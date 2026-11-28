@@ -14,7 +14,7 @@ import { CLUSTER, PROGRAM_ID, explorerUrl } from "@/lib/config";
 import { useProtocol } from "@/lib/data";
 
 const NAV = [
-  { href: "/#patchbond", label: "PatchBond" },
+  { href: "/patchbond", label: "PatchBond" },
   { href: "/dashboard", label: "Dashboard" },
   { href: "/grants", label: "Grants" },
   { href: "/projects", label: "Projects" },
@@ -36,7 +36,7 @@ function useReviewCount() {
 function NavLinks({ path, vertical, onNavigate }: { path: string; vertical?: boolean; onNavigate?: () => void }) {
   const reviews = useReviewCount();
   const active = (href: string) =>
-    href === "/#patchbond" ? path.startsWith("/bond/") : href === "/grants" ? path === "/grants" || (path.startsWith("/grants/") && path !== "/grants/new") : path.startsWith(href);
+    href === "/patchbond" ? path.startsWith("/patchbond") || path.startsWith("/bond/") : href === "/grants" ? path === "/grants" || (path.startsWith("/grants/") && path !== "/grants/new") : path.startsWith(href);
   return (
     <nav className={cx(vertical ? "flex flex-col gap-1" : "flex items-center gap-1")}>
       {NAV.map((n) => (
@@ -149,7 +149,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <p className="mt-2 max-w-sm text-[13px] leading-relaxed text-fg-3">Milestone grants for open source, and refundable bonds that keep fake pull requests out. Built on Solana.</p>
           </div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-fg-2">
-            <Link href="/#patchbond" className="hover:text-fg">PatchBond</Link>
+            <Link href="/patchbond" className="hover:text-fg">PatchBond</Link>
             <Link href="/grants" className="hover:text-fg">Grants</Link>
             <Link href="/projects" className="hover:text-fg">Projects</Link>
             <Link href="/network" className="hover:text-fg">Network</Link>
