@@ -26,7 +26,7 @@ See [COMPETITIVE_ANALYSIS.md](COMPETITIVE_ANALYSIS.md) for how this relates to D
 
 | Component | Status |
 |---|---|
-| Anchor program (20 instructions) | ✅ Built. **120 passing tests** (grants, bonds, x402 deposits, bot end-to-end, checker) + 7 Rust unit tests |
+| Anchor program (20 instructions) | ✅ Built. **132 passing tests** (grants, open calls, bonds, x402, bot end-to-end, checker) + 7 Rust unit tests |
 | PatchBond (refundable PR bonds) | ✅ On-chain escrow, checker engine, signed reports, GitHub bot, bond page, `yarn demo:patchbond` · ⏳ not yet run against a live GitHub repo |
 | End-to-end demo with real SPL token transfers | ✅ Verified on a local validator: 240 / 100 / 60 USDC paid, 600 left in escrow (see below) |
 | Web app (Next.js 16) | ✅ Builds; all pages render against live program state |
@@ -141,6 +141,32 @@ This uses the real program, real transactions, the real bot and checker, with Gi
 3. Add a GitHub webhook to `https://<app>/api/patchbond/webhook` with the same secret. Events: *Pull requests, Issue comments, Check suites, Statuses*.
 4. Call `GET /api/patchbond/sweep` hourly with `Authorization: Bearer $CRON_SECRET`.
 
+## Open calls: projects apply, the funder picks
+
+A funder doesn't have to know the project in advance:
+
+1. **The funder posts an open call** (`/grants/open`): the work, its milestones and amounts, with no project yet.
+2. **Projects apply** with a pitch and their repository. There's one application per wallet, and the funder can't apply to their own call.
+3. **The funder selects one.** Its wallet becomes the grant's project and the call closes.
+4. **The winning project names its own dependencies**, meaning the payment split shared with the libraries it builds on.
+5. **The grant is funded**, from the funder's wallet or **over x402** (below), and every approved milestone pays every wallet at once.
+
+The program enforces the order. An open call can't be given a payment split or funded until a project is chosen, because every split must include the project.
+
+### Fund a grant over x402
+
+```
+GET /api/grants/{address}/x402?amount=<USDC>
+→ 402: pay <amount> to this grant's own escrow address
+→ 200: the escrow moves into the grant, and the grant goes live with its milestones and split locked
+```
+
+Each grant has an escrow address derived from the grant (`grant_escrow` PDA). Money paid there can only go **into that grant**, through `fund_from_escrow` under exactly the rules of a normal deposit, including the *fund what you reviewed* nonce. Otherwise it goes **back to the grant's funder** (`reclaim_grant_escrow`, callable by anyone). A grant that isn't ready refuses the payment before any money moves.
+
+```bash
+RPC_URL=https://api.devnet.solana.com yarn demo:opencall   # open call → 2 applications → selection → x402 funding → everyone paid
+```
+
 ## Built before vs during the hackathon (Dev3pack, 27–29 Nov 2026)
 
 The git history is the record:
@@ -164,7 +190,8 @@ tests/bonds.ts            30 PatchBond program tests
 tests/bot.ts              17 bot end-to-end tests (real program, simulated GitHub)
 tests/checker.ts          26 checker, report and tarball tests
 tests/deposits.ts         8 x402 deposit tests (escrow bound to the payer)
-tests/x402.ts             4 end-to-end x402 tests (official client and server)
+tests/x402.ts             6 end-to-end x402 tests: bonds and grant funding (official client and server)
+tests/open-calls.ts       10 open-call and grant escrow tests
 sdk/                    @unicornmesh/sdk: TypeScript client, PDAs, split maths
 patchbond/              @unicornmesh/patchbond: checker engine, signed reports, GitHub bot
 app/                    Next.js web app (bond page: app/src/app/(app)/bond, API: app/src/app/api/patchbond)
@@ -179,7 +206,7 @@ Requirements: Rust, Solana CLI ≥ 2.x, Anchor CLI 1.0.x, Node ≥ 20, Yarn 1.
 ```bash
 yarn install                       # installs root, sdk and app workspaces
 anchor build && yarn sync-idl      # builds the program and copies the IDL into the SDK
-anchor test --validator legacy     # 120 tests on a fresh local validator
+anchor test --validator legacy     # 132 tests on a fresh local validator
 ```
 
 Run the full stack locally:

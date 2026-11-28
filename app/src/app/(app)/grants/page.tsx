@@ -28,7 +28,7 @@ export default function GrantsPage() {
         eyebrow="Grants"
         title="Milestone grants"
         body="Every grant is a Solana account. Amounts, statuses and payouts below are read directly from the program."
-        actions={<Button href="/grants/new" variant="primary"><Plus className="size-4" /> New grant</Button>}
+        actions={<><Button href="/grants/open" variant="outline">Post an open call</Button><Button href="/grants/new" variant="primary"><Plus className="size-4" /> New grant</Button></>}
       />
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative sm:w-80">

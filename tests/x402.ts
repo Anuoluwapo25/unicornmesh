@@ -10,7 +10,7 @@ import { expect } from "chai";
 import { NextRequest } from "next/server";
 
 import { UnicornMeshClient, toBaseUnits } from "../sdk/src";
-import { PatchBondBot, SOLANA_NETWORKS, createBondPaymentServer, createX402BondHandler, type ChangedFile, type RepoSnapshot } from "../patchbond/src";
+import { PatchBondBot, SOLANA_NETWORKS, createBondPaymentServer, createX402BondHandler, createX402GrantFundingHandler, type ChangedFile, type RepoSnapshot } from "../patchbond/src";
 import { FakeGitHub } from "../patchbond/src/fake-github";
 
 const USDC = (n: number | string) => toBaseUnits(n);
@@ -134,5 +134,47 @@ describe("x402: an AI agent pays its own bond over HTTP", () => {
     const res = await agentFetch(url(1));
     expect(res.status).to.eq(409);
     expect(await balance(agentKp.publicKey)).to.eq(before);
+  });
+
+  it("a sponsor funds an open-call grant with one HTTP call; it goes live with the split locked", async () => {
+    // Funder posts an open call; a project applies, is selected and names its split.
+    const funder = clientFor(maintainerKp);
+    const projectKp = Keypair.generate();
+    await connection.confirmTransaction(await connection.requestAirdrop(projectKp.publicKey, LAMPORTS_PER_SOL), "confirmed");
+    const project = clientFor(projectKp);
+    const oc = await funder.createOpenCallIxs({ name: "Open call", description: "x", mint, milestones: [{ title: "v1", description: "x", amount: USDC(2) }] });
+    await funder.send(oc.ixs);
+    await project.send([await project.applyIx(oc.grant, { repoUrl: "https://github.com/p/x", pitch: "We'll ship it." })]);
+    await funder.send([await funder.selectApplicantIx(oc.grant, projectKp.publicKey)]);
+    await project.send([await project.registerDistributionIx(oc.grant, project.milestonePda(oc.grant, 0), [{ wallet: projectKp.publicKey, bps: 10_000, role: "project", label: "P" }])]);
+
+    // The agent (here: a sponsor with USDC and no SOL) pays the grant over x402.
+    const server = await createBondPaymentServer(checkerKp, { network: NETWORK, rpcUrl: RPC });
+    const grantHandler = createX402GrantFundingHandler(bot.cfg.client, server, { network: NETWORK, onPaid: (work) => void pending.push(work()) });
+    const grantFetch = (async (input: string | URL | Request, init?: RequestInit) =>
+      grantHandler(new NextRequest(input as string, init as ConstructorParameters<typeof NextRequest>[1]))) as typeof fetch;
+    const signer = toClientSvmSigner(await createKeyPairSignerFromBytes(agentKp.secretKey));
+    const sponsorFetch = wrapFetchWithPaymentFromConfig(grantFetch, {
+      schemes: [{ network: NETWORK, client: new ExactSvmScheme(signer, { rpcUrl: RPC }) }],
+      spendControls: { allowedAssets: [{ network: NETWORK, asset: mint.toBase58(), maxAmountPerPayment: USDC(5).toString() }] },
+    });
+    const before = await balance(agentKp.publicKey);
+    const res = await sponsorFetch(`http://localhost/api/grants/${oc.grant.toBase58()}/x402`);
+    expect(res.status, await res.clone().text()).to.eq(200);
+    await Promise.all(pending.splice(0));
+    const g = (await funder.fetchGrant(oc.grant))!;
+    expect(g.status).to.eq("active");
+    expect(g.totalDeposited).to.eq(USDC(2));
+    expect(before - (await balance(agentKp.publicKey))).to.eq(USDC(2));
+  });
+
+  it("a grant that isn't ready can't take money: no project chosen yet", async () => {
+    const funder = clientFor(maintainerKp);
+    const oc = await funder.createOpenCallIxs({ name: "Open call 2", description: "x", mint, milestones: [{ title: "v1", description: "x", amount: USDC(2) }] });
+    await funder.send(oc.ixs);
+    const server = await createBondPaymentServer(checkerKp, { network: NETWORK, rpcUrl: RPC });
+    const h = createX402GrantFundingHandler(bot.cfg.client, server, { network: NETWORK, onPaid: () => undefined });
+    const res = await h(new NextRequest(`http://localhost/api/grants/${oc.grant.toBase58()}/x402`));
+    expect(res.status).to.eq(409);
   });
 });

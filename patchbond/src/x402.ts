@@ -17,6 +17,7 @@
  */
 import { createKeyPairSignerFromBytes } from "@solana/kit";
 import { PublicKey, type Keypair } from "@solana/web3.js";
+import { UnicornMeshClient, fromBaseUnits, toBaseUnits } from "@unicornmesh/sdk";
 import { x402Facilitator } from "@x402/core/facilitator";
 import { x402ResourceServer, type FacilitatorClient } from "@x402/core/server";
 import { withX402 } from "@x402/next";
@@ -132,6 +133,116 @@ export function createX402BondHandler(
   return async (req: NextRequest) => {
     try {
       // Validate before quoting a price: never ask for money that can't become a bond.
+      await terms(req.url);
+    } catch (e) {
+      if (e instanceof BotError) return NextResponse.json({ error: e.message, ...e.extra }, { status: e.status });
+      throw e;
+    }
+    return paid(req);
+  };
+}
+
+// ───────────────────────── Grant funding over x402 ─────────────────────────
+
+export const X402_GRANT_ROUTE = "/api/grants/[address]/x402";
+
+/** Parses /api/grants/{address}/x402?amount=50 (amount in USDC; optional for an unfunded grant). */
+export function parseGrantFundingRequest(url: string): { grant: PublicKey; amount: bigint | null } {
+  const u = new URL(url);
+  const m = /\/api\/grants\/([1-9A-HJ-NP-Za-km-z]{32,44})\/x402\/?$/.exec(u.pathname);
+  if (!m) throw new BotError(400, "Expected /api/grants/{grant address}/x402?amount=<USDC>.");
+  const raw = u.searchParams.get("amount");
+  let amount: bigint | null = null;
+  if (raw) {
+    try {
+      amount = toBaseUnits(raw);
+    } catch {
+      throw new BotError(400, "amount must be a USDC amount like 50 or 12.5.");
+    }
+  }
+  return { grant: new PublicKey(m[1]), amount };
+}
+
+/**
+ * Terms for paying a grant over x402. An unfunded grant must be fully set up
+ * (every milestone has a payment split) and the payment must cover it; the
+ * deposit then commits to exactly the configuration seen here (its nonce).
+ */
+export async function grantFundingTerms(client: UnicornMeshClient, grantAddr: PublicKey, amount: bigint | null) {
+  const g = await client.fetchGrant(grantAddr);
+  if (!g) throw new BotError(404, "No grant at this address.");
+  let due: bigint;
+  if (g.status === "draft") {
+    if (g.project.equals(PublicKey.default)) throw new BotError(409, "This open call has no project yet. Select an applicant first.");
+    if (g.milestoneCount === 0 || g.configuredCount < g.milestoneCount) throw new BotError(409, "Every milestone needs a payment split before the grant can be funded.");
+    due = g.totalAllocated - g.totalDeposited;
+    if (amount !== null && amount < due) throw new BotError(400, `This grant needs at least ${fromBaseUnits(due)} USDC to start.`);
+  } else if (g.status === "active") {
+    if (amount === null || amount <= 0n) throw new BotError(400, "Add ?amount=<USDC> to top up an active grant.");
+    due = amount;
+  } else {
+    throw new BotError(409, `This grant is ${g.status}.`);
+  }
+  await client.send([client.createGrantEscrowAccountIx(grantAddr, g.mint)]);
+  return { payTo: client.grantEscrowPda(grantAddr).toBase58(), mint: g.mint.toBase58(), amount: (amount ?? due).toString(), nonce: g.configNonce };
+}
+
+/** After the payment settles: move the escrow into the grant under the nonce quoted to the payer. */
+export async function fundGrantFromEscrow(client: UnicornMeshClient, grantAddr: PublicKey, amount: bigint, nonce: number, waitMs = 60_000) {
+  const g = (await client.fetchGrant(grantAddr))!;
+  const { token } = client.grantEscrowAddresses(grantAddr, g.mint);
+  for (const start = Date.now(); ; ) {
+    const bal = await client.connection.getTokenAccountBalance(token, "confirmed").catch(() => null);
+    if (bal && BigInt(bal.value.amount) >= amount) break;
+    if (Date.now() - start > waitMs) throw new BotError(408, "The payment has not arrived yet. It stays in the grant's escrow and can be returned to the funder.");
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  const [sig] = await client.send([await client.fundFromEscrowIx(grantAddr, nonce)]);
+  return sig;
+}
+
+/** Route handler: GET /api/grants/{address}/x402?amount=… → 402 → pay → the grant is funded. */
+export function createX402GrantFundingHandler(
+  client: UnicornMeshClient,
+  server: x402ResourceServer,
+  opts: { network: SolanaNetwork; onPaid: (work: () => Promise<unknown>) => void },
+) {
+  const quotes = new Map<string, Awaited<ReturnType<typeof grantFundingTerms>>>();
+  const terms = async (url: string) => {
+    if (!quotes.has(url)) {
+      const r = parseGrantFundingRequest(url);
+      quotes.set(url, await grantFundingTerms(client, r.grant, r.amount));
+    }
+    return quotes.get(url)!;
+  };
+  const paid = withX402(
+    async (req: NextRequest) => {
+      const t = await terms(req.url);
+      quotes.delete(req.url);
+      const { grant } = parseGrantFundingRequest(req.url);
+      opts.onPaid(() => fundGrantFromEscrow(client, grant, BigInt(t.amount), t.nonce));
+      return NextResponse.json({ ok: true, message: "Payment received. It moves into the grant as soon as it settles.", grant: grant.toBase58(), amount: t.amount });
+    },
+    {
+      [X402_GRANT_ROUTE]: {
+        accepts: {
+          scheme: "exact",
+          network: opts.network,
+          payTo: async (ctx) => (await terms(ctx.adapter.getUrl())).payTo,
+          price: async (ctx) => {
+            const t = await terms(ctx.adapter.getUrl());
+            return { asset: t.mint, amount: t.amount };
+          },
+          maxTimeoutSeconds: 120,
+        },
+        description: "Fund this UnicornMesh grant. The money is held in the grant's escrow and paid out only on approved milestones.",
+        mimeType: "application/json",
+      },
+    },
+    server,
+  );
+  return async (req: NextRequest) => {
+    try {
       await terms(req.url);
     } catch (e) {
       if (e instanceof BotError) return NextResponse.json({ error: e.message, ...e.extra }, { status: e.status });

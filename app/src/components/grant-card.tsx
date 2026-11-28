@@ -6,7 +6,8 @@ import type { GrantView } from "@unicornmesh/sdk";
 import type { Protocol } from "@/lib/data";
 import { colorFor, repoName, timeAgo, usd } from "@/lib/format";
 import { GrantStatusBadge } from "./status";
-import { Card, ProgressBar } from "./ui";
+import { isOpenCall } from "@unicornmesh/sdk";
+import { Badge, Card, ProgressBar } from "./ui";
 
 export function GrantCard({ grant, protocol }: { grant: GrantView; protocol: Protocol }) {
   const dists = protocol.distributions.filter((d) => d.grant.equals(grant.address));
@@ -29,7 +30,7 @@ export function GrantCard({ grant, protocol }: { grant: GrantView; protocol: Pro
               </div>
             )}
           </div>
-          <GrantStatusBadge status={grant.status} />
+          {isOpenCall(grant) ? <Badge tone="warn" dot>Open call</Badge> : <GrantStatusBadge status={grant.status} />}
         </div>
         <p className="mt-3 line-clamp-2 min-h-[2.6em] text-[13px] leading-relaxed text-fg-2">{grant.description || "No description."}</p>
 

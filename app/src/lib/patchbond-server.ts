@@ -16,6 +16,19 @@ export function patchbondConfigured() {
   return Boolean(process.env.PATCHBOND_CHECKER_SECRET_KEY && process.env.PATCHBOND_GITHUB_TOKEN);
 }
 
+let serverClient: { client: UnicornMeshClient; checker: Keypair } | null = null;
+
+/** Server-signing client for x402 grant funding. Needs only the checker key, not GitHub. */
+export function getServerClient() {
+  if (serverClient) return serverClient;
+  const secret = process.env.PATCHBOND_CHECKER_SECRET_KEY;
+  if (!secret) throw new BotError(503, "x402 payments are not configured on this deployment.");
+  const checker = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(secret)));
+  const client = new UnicornMeshClient(new AnchorProvider(new Connection(RPC_URL, "confirmed"), new Wallet(checker), { commitment: "confirmed" }), PROGRAM_ID);
+  serverClient = { client, checker };
+  return serverClient;
+}
+
 export function getBot(): PatchBondBot {
   if (bot) return bot;
   const secret = process.env.PATCHBOND_CHECKER_SECRET_KEY;

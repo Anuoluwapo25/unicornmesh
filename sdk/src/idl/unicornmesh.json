@@ -8,6 +8,82 @@
   },
   "instructions": [
     {
+      "name": "apply_to_grant",
+      "discriminator": [
+        246,
+        7,
+        119,
+        14,
+        121,
+        99,
+        237,
+        88
+      ],
+      "accounts": [
+        {
+          "name": "applicant",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "grant"
+        },
+        {
+          "name": "application",
+          "docs": [
+            "One application per wallet per grant."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  112,
+                  112,
+                  108,
+                  105,
+                  99,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "grant"
+              },
+              {
+                "kind": "account",
+                "path": "applicant"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "repo_url",
+          "type": "string"
+        },
+        {
+          "name": "pitch",
+          "type": "string"
+        },
+        {
+          "name": "proposal_uri",
+          "type": "string"
+        }
+      ]
+    },
+    {
       "name": "approve_milestone",
       "discriminator": [
         145,
@@ -577,6 +653,90 @@
       ]
     },
     {
+      "name": "fund_from_escrow",
+      "docs": [
+        "Moves a grant's escrow (e.g. x402 payments) into the grant as a deposit."
+      ],
+      "discriminator": [
+        137,
+        151,
+        176,
+        72,
+        52,
+        120,
+        109,
+        16
+      ],
+      "accounts": [
+        {
+          "name": "caller",
+          "docs": [
+            "Anyone may move escrowed money into the grant; it can go nowhere else."
+          ],
+          "signer": true
+        },
+        {
+          "name": "grant",
+          "writable": true
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "grant"
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "relations": [
+            "grant"
+          ]
+        },
+        {
+          "name": "escrow_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  114,
+                  97,
+                  110,
+                  116,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "grant"
+              }
+            ]
+          }
+        },
+        {
+          "name": "escrow",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "expected_nonce",
+          "type": "u32"
+        }
+      ]
+    },
+    {
       "name": "open_bond",
       "discriminator": [
         104,
@@ -950,6 +1110,78 @@
           "type": "u64"
         }
       ]
+    },
+    {
+      "name": "reclaim_grant_escrow",
+      "docs": [
+        "Returns a grant's unused escrow to its funder. Anyone may call it."
+      ],
+      "discriminator": [
+        144,
+        139,
+        8,
+        151,
+        147,
+        45,
+        99,
+        221
+      ],
+      "accounts": [
+        {
+          "name": "caller",
+          "signer": true
+        },
+        {
+          "name": "grant"
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "grant"
+          ]
+        },
+        {
+          "name": "escrow_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  114,
+                  97,
+                  110,
+                  116,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "grant"
+              }
+            ]
+          }
+        },
+        {
+          "name": "escrow",
+          "writable": true
+        },
+        {
+          "name": "funder_token",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
     },
     {
       "name": "record_verdict",
@@ -1464,6 +1696,40 @@
       ]
     },
     {
+      "name": "select_applicant",
+      "discriminator": [
+        68,
+        176,
+        181,
+        113,
+        191,
+        81,
+        156,
+        174
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "grant"
+          ]
+        },
+        {
+          "name": "grant",
+          "writable": true,
+          "relations": [
+            "application"
+          ]
+        },
+        {
+          "name": "application",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "submit_milestone",
       "discriminator": [
         35,
@@ -1669,6 +1935,19 @@
     }
   ],
   "accounts": [
+    {
+      "name": "Application",
+      "discriminator": [
+        219,
+        9,
+        27,
+        113,
+        208,
+        126,
+        203,
+        30
+      ]
+    },
     {
       "name": "Bond",
       "discriminator": [
@@ -1999,9 +2278,89 @@
       "code": 6041,
       "name": "DepositTooSmall",
       "msg": "The deposit does not cover the required bond"
+    },
+    {
+      "code": 6042,
+      "name": "NotOpenCall",
+      "msg": "This grant is not taking applications"
+    },
+    {
+      "code": 6043,
+      "name": "ApplicationDecided",
+      "msg": "This application has already been decided"
     }
   ],
   "types": [
+    {
+      "name": "Application",
+      "docs": [
+        "A project's application to an open-call grant (one per grant per wallet)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "grant",
+            "type": "pubkey"
+          },
+          {
+            "name": "applicant",
+            "docs": [
+              "Applicant's wallet. Becomes the grant's project if selected."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "repo_url",
+            "type": "string"
+          },
+          {
+            "name": "pitch",
+            "docs": [
+              "Why this project should get the grant, in the applicant's words."
+            ],
+            "type": "string"
+          },
+          {
+            "name": "proposal_uri",
+            "docs": [
+              "Optional link to a fuller proposal."
+            ],
+            "type": "string"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "ApplicationStatus"
+              }
+            }
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ApplicationStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Pending"
+          },
+          {
+            "name": "Selected"
+          }
+        ]
+      }
+    },
     {
       "name": "Bond",
       "docs": [
@@ -2448,6 +2807,9 @@
           },
           {
             "name": "project",
+            "docs": [
+              "Funded project wallet, or `Pubkey::default()` for an open call."
+            ],
             "type": "pubkey"
           },
           {
@@ -3080,6 +3442,11 @@
   ],
   "constants": [
     {
+      "name": "APPLICATION_SEED",
+      "type": "bytes",
+      "value": "[97, 112, 112, 108, 105, 99, 97, 116, 105, 111, 110]"
+    },
+    {
       "name": "BOND_POLICY_SEED",
       "type": "bytes",
       "value": "[98, 111, 110, 100, 95, 112, 111, 108, 105, 99, 121]"
@@ -3111,6 +3478,14 @@
       "name": "DISTRIBUTION_SEED",
       "type": "bytes",
       "value": "[100, 105, 115, 116, 114, 105, 98, 117, 116, 105, 111, 110]"
+    },
+    {
+      "name": "GRANT_ESCROW_SEED",
+      "docs": [
+        "Owner of a grant's funding escrow (e.g. x402 payments to the grant)."
+      ],
+      "type": "bytes",
+      "value": "[103, 114, 97, 110, 116, 95, 101, 115, 99, 114, 111, 119]"
     },
     {
       "name": "GRANT_SEED",

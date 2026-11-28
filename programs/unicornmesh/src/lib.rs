@@ -111,6 +111,26 @@ pub mod unicornmesh {
         instructions::withdraw_remaining_funds::handle_withdraw_remaining_funds(ctx)
     }
 
+    // ───────────── Open calls and escrow (x402) funding ─────────────
+
+    pub fn apply_to_grant(ctx: Context<ApplyToGrant>, repo_url: String, pitch: String, proposal_uri: String) -> Result<()> {
+        instructions::open_call::handle_apply_to_grant(ctx, repo_url, pitch, proposal_uri)
+    }
+
+    pub fn select_applicant(ctx: Context<SelectApplicant>) -> Result<()> {
+        instructions::open_call::handle_select_applicant(ctx)
+    }
+
+    /// Moves a grant's escrow (e.g. x402 payments) into the grant as a deposit.
+    pub fn fund_from_escrow(ctx: Context<FundFromEscrow>, expected_nonce: u32) -> Result<()> {
+        instructions::open_call::handle_fund_from_escrow(ctx, expected_nonce)
+    }
+
+    /// Returns a grant's unused escrow to its funder. Anyone may call it.
+    pub fn reclaim_grant_escrow(ctx: Context<ReclaimGrantEscrow>) -> Result<()> {
+        instructions::open_call::handle_reclaim_grant_escrow(ctx)
+    }
+
     // ───────────── PatchBond: refundable bonds on unsolicited PRs ─────────────
 
     pub fn create_bond_policy(ctx: Context<CreateBondPolicy>, args: BondPolicyArgs) -> Result<()> {

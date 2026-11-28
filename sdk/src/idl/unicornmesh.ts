@@ -14,6 +14,82 @@ export type Unicornmesh = {
   },
   "instructions": [
     {
+      "name": "applyToGrant",
+      "discriminator": [
+        246,
+        7,
+        119,
+        14,
+        121,
+        99,
+        237,
+        88
+      ],
+      "accounts": [
+        {
+          "name": "applicant",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "grant"
+        },
+        {
+          "name": "application",
+          "docs": [
+            "One application per wallet per grant."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  112,
+                  112,
+                  108,
+                  105,
+                  99,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "grant"
+              },
+              {
+                "kind": "account",
+                "path": "applicant"
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "repoUrl",
+          "type": "string"
+        },
+        {
+          "name": "pitch",
+          "type": "string"
+        },
+        {
+          "name": "proposalUri",
+          "type": "string"
+        }
+      ]
+    },
+    {
       "name": "approveMilestone",
       "discriminator": [
         145,
@@ -583,6 +659,90 @@ export type Unicornmesh = {
       ]
     },
     {
+      "name": "fundFromEscrow",
+      "docs": [
+        "Moves a grant's escrow (e.g. x402 payments) into the grant as a deposit."
+      ],
+      "discriminator": [
+        137,
+        151,
+        176,
+        72,
+        52,
+        120,
+        109,
+        16
+      ],
+      "accounts": [
+        {
+          "name": "caller",
+          "docs": [
+            "Anyone may move escrowed money into the grant; it can go nowhere else."
+          ],
+          "signer": true
+        },
+        {
+          "name": "grant",
+          "writable": true
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "grant"
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "relations": [
+            "grant"
+          ]
+        },
+        {
+          "name": "escrowAuthority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  114,
+                  97,
+                  110,
+                  116,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "grant"
+              }
+            ]
+          }
+        },
+        {
+          "name": "escrow",
+          "writable": true
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "expectedNonce",
+          "type": "u32"
+        }
+      ]
+    },
+    {
       "name": "openBond",
       "discriminator": [
         104,
@@ -956,6 +1116,78 @@ export type Unicornmesh = {
           "type": "u64"
         }
       ]
+    },
+    {
+      "name": "reclaimGrantEscrow",
+      "docs": [
+        "Returns a grant's unused escrow to its funder. Anyone may call it."
+      ],
+      "discriminator": [
+        144,
+        139,
+        8,
+        151,
+        147,
+        45,
+        99,
+        221
+      ],
+      "accounts": [
+        {
+          "name": "caller",
+          "signer": true
+        },
+        {
+          "name": "grant"
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "grant"
+          ]
+        },
+        {
+          "name": "escrowAuthority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  114,
+                  97,
+                  110,
+                  116,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "grant"
+              }
+            ]
+          }
+        },
+        {
+          "name": "escrow",
+          "writable": true
+        },
+        {
+          "name": "funderToken",
+          "writable": true
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
     },
     {
       "name": "recordVerdict",
@@ -1470,6 +1702,40 @@ export type Unicornmesh = {
       ]
     },
     {
+      "name": "selectApplicant",
+      "discriminator": [
+        68,
+        176,
+        181,
+        113,
+        191,
+        81,
+        156,
+        174
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "grant"
+          ]
+        },
+        {
+          "name": "grant",
+          "writable": true,
+          "relations": [
+            "application"
+          ]
+        },
+        {
+          "name": "application",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "submitMilestone",
       "discriminator": [
         35,
@@ -1675,6 +1941,19 @@ export type Unicornmesh = {
     }
   ],
   "accounts": [
+    {
+      "name": "application",
+      "discriminator": [
+        219,
+        9,
+        27,
+        113,
+        208,
+        126,
+        203,
+        30
+      ]
+    },
     {
       "name": "bond",
       "discriminator": [
@@ -2005,9 +2284,89 @@ export type Unicornmesh = {
       "code": 6041,
       "name": "depositTooSmall",
       "msg": "The deposit does not cover the required bond"
+    },
+    {
+      "code": 6042,
+      "name": "notOpenCall",
+      "msg": "This grant is not taking applications"
+    },
+    {
+      "code": 6043,
+      "name": "applicationDecided",
+      "msg": "This application has already been decided"
     }
   ],
   "types": [
+    {
+      "name": "application",
+      "docs": [
+        "A project's application to an open-call grant (one per grant per wallet)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "grant",
+            "type": "pubkey"
+          },
+          {
+            "name": "applicant",
+            "docs": [
+              "Applicant's wallet. Becomes the grant's project if selected."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "repoUrl",
+            "type": "string"
+          },
+          {
+            "name": "pitch",
+            "docs": [
+              "Why this project should get the grant, in the applicant's words."
+            ],
+            "type": "string"
+          },
+          {
+            "name": "proposalUri",
+            "docs": [
+              "Optional link to a fuller proposal."
+            ],
+            "type": "string"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "applicationStatus"
+              }
+            }
+          },
+          {
+            "name": "createdAt",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "applicationStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "pending"
+          },
+          {
+            "name": "selected"
+          }
+        ]
+      }
+    },
     {
       "name": "bond",
       "docs": [
@@ -2454,6 +2813,9 @@ export type Unicornmesh = {
           },
           {
             "name": "project",
+            "docs": [
+              "Funded project wallet, or `Pubkey::default()` for an open call."
+            ],
             "type": "pubkey"
           },
           {
@@ -3086,6 +3448,11 @@ export type Unicornmesh = {
   ],
   "constants": [
     {
+      "name": "applicationSeed",
+      "type": "bytes",
+      "value": "[97, 112, 112, 108, 105, 99, 97, 116, 105, 111, 110]"
+    },
+    {
       "name": "bondPolicySeed",
       "type": "bytes",
       "value": "[98, 111, 110, 100, 95, 112, 111, 108, 105, 99, 121]"
@@ -3117,6 +3484,14 @@ export type Unicornmesh = {
       "name": "distributionSeed",
       "type": "bytes",
       "value": "[100, 105, 115, 116, 114, 105, 98, 117, 116, 105, 111, 110]"
+    },
+    {
+      "name": "grantEscrowSeed",
+      "docs": [
+        "Owner of a grant's funding escrow (e.g. x402 payments to the grant)."
+      ],
+      "type": "bytes",
+      "value": "[103, 114, 97, 110, 116, 95, 101, 115, 99, 114, 111, 119]"
     },
     {
       "name": "grantSeed",

@@ -87,4 +87,8 @@ pub enum UnicornMeshError {
     ReasonRequired,
     #[msg("The deposit does not cover the required bond")]
     DepositTooSmall,
+    #[msg("This grant is not taking applications")]
+    NotOpenCall,
+    #[msg("This application has already been decided")]
+    ApplicationDecided,
 }

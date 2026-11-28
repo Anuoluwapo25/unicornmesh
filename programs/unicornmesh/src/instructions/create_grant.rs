@@ -11,6 +11,7 @@ pub struct CreateGrantArgs {
     pub description: String,
     pub repo_url: String,
     pub metadata_uri: String,
+    /// Funded project wallet, or `Pubkey::default()` for an open call.
     pub project: Pubkey,
     /// Approval authority. `None` means the funder approves.
     pub approver: Option<Pubkey>,
@@ -60,7 +61,9 @@ pub fn handle_create_grant(ctx: Context<CreateGrant>, args: CreateGrantArgs) -> 
     check_len(&args.description, MAX_DESCRIPTION_LEN)?;
     check_len(&args.repo_url, MAX_URL_LEN)?;
     check_len(&args.metadata_uri, MAX_URI_LEN)?;
-    require_keys_neq!(args.project, Pubkey::default(), UnicornMeshError::Unauthorized);
+    // `Pubkey::default()` as the project makes the grant an open call: projects
+    // apply and the funder selects one. Until then no payment split can be
+    // registered (it must include the project), so the grant cannot be funded.
     let review_window = args.review_window_secs.unwrap_or(DEFAULT_REVIEW_WINDOW_SECS);
     require!(
         review_window > 0 && review_window <= MAX_REVIEW_WINDOW_SECS,

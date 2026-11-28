@@ -32,6 +32,8 @@ import { useNow } from "@/lib/use-now";
 import { FlowGraph } from "@/components/flow";
 import { MilestoneCard, fmtDuration, useRoles } from "@/components/milestone";
 import { GrantStatusBadge } from "@/components/status";
+import { OpenCallPanel } from "@/components/open-call";
+import { isOpenCall } from "@unicornmesh/sdk";
 import { WalletButton } from "@/components/wallet-button";
 import { Badge, Button, Card, Empty, Modal, Skeleton, cx } from "@/components/ui";
 
@@ -165,7 +167,7 @@ function GrantView({ bundle, protocol }: { bundle: GrantBundle; protocol: Protoc
         <div className="relative grid gap-8 p-6 sm:p-10 lg:grid-cols-[1fr_auto] lg:items-center">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <GrantStatusBadge status={grant.status} />
+              {isOpenCall(grant) ? <Badge tone="warn" dot>Open call</Badge> : <GrantStatusBadge status={grant.status} />}
               {roles.isFunder && <Badge tone="violet">You fund this</Badge>}
               {roles.isProject && <Badge tone="accent">Your project</Badge>}
               {roles.isApprover && !roles.isFunder && <Badge tone="sky">You approve</Badge>}
@@ -174,10 +176,10 @@ function GrantView({ bundle, protocol }: { bundle: GrantBundle; protocol: Protoc
             {grant.description && <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-fg-2">{grant.description}</p>}
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-2.5 rounded-full bg-elev/80 py-1.5 pl-1.5 pr-4 ring-1 ring-line backdrop-blur">
-                <Avatar label={projectName} color={colorFor(0)} size={30} />
+                <Avatar label={isOpenCall(grant) ? "?" : projectName} color={colorFor(0)} size={30} />
                 <div className="leading-tight">
                   <div className="text-[11px] text-fg-3">Funded project</div>
-                  <div className="text-[14px] font-medium">{projectName}</div>
+                  <div className="text-[14px] font-medium">{isOpenCall(grant) ? "To be chosen from applications" : projectName}</div>
                 </div>
               </div>
               {grant.repoUrl && (
@@ -212,7 +214,7 @@ function GrantView({ bundle, protocol }: { bundle: GrantBundle; protocol: Protoc
               </div>
               <div className="space-y-1.5 text-[14px]">
                 <Line color="var(--color-green)" label="Paid out" value={grant.totalReleased} />
-                <Line color="rgba(18,20,23,.2)" label="Still to pay" value={stillToPay > 0n ? stillToPay : 0n} />
+                <Line color="var(--color-line-2)" label="Still to pay" value={stillToPay > 0n ? stillToPay : 0n} />
                 {grant.totalForfeited > 0n && <Line color="var(--color-danger)" label="Not paid (rejected)" value={grant.totalForfeited} />}
               </div>
             </div>
@@ -221,6 +223,8 @@ function GrantView({ bundle, protocol }: { bundle: GrantBundle; protocol: Protoc
       </section>
 
       <RoleBanner bundle={bundle} people={people} />
+
+      <OpenCallPanel grant={grant} milestones={bundle.milestones} />
 
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_380px]">
         {/* Main column */}
@@ -297,6 +301,18 @@ function RoleBanner({ bundle, people }: { bundle: GrantBundle; people: Person[] 
         Review now <ArrowDown className="size-4" />
       </Button>
     );
+  } else if (grant.status === "draft" && isOpenCall(grant)) {
+    tone = "plain";
+    icon = <Lock className="size-5" />;
+    title = isFunder ? "Pick a project from the applications below" : "This grant is an open call";
+    body = isFunder
+      ? "Once you select one, it names its dependencies, and you fund the grant from your wallet or over x402."
+      : "Projects apply below. The funder selects one, and that project is paid as it hits each milestone.";
+  } else if (grant.status === "draft" && grant.configuredCount < grant.milestoneCount) {
+    tone = "plain";
+    icon = <Lock className="size-5" />;
+    title = isProject ? "You were selected. Name your dependencies below" : "Waiting for the payment split";
+    body = "The split is shared between the project and the libraries it builds on. Funding locks it.";
   } else if (isFunder && grant.status === "draft") {
     tone = "dark";
     icon = <Lock className="size-5" />;

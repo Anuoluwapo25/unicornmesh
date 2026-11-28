@@ -24,6 +24,8 @@ import {
   findBondVault,
   findContributor,
   findDepositAuthority,
+  findApplication,
+  findGrantEscrow,
   findDistribution,
   findGrant,
   findMilestone,
@@ -45,6 +47,7 @@ import {
   type BondPolicyView,
   type BondView,
   type ContributorView,
+  type ApplicationView,
   type Verdict,
 } from "./types";
 import { quoteBond, type BondPricingInput, type Role } from "./math";
@@ -105,6 +108,8 @@ export class UnicornMeshClient {
   bondVaultPda = (policy: PublicKey) => findBondVault(this.programId, policy);
   bondPda = (policy: PublicKey, prNumber: number | bigint) => findBond(this.programId, policy, prNumber);
   contributorPda = (wallet: PublicKey) => findContributor(this.programId, wallet);
+  applicationPda = (grant: PublicKey, applicant: PublicKey) => findApplication(this.programId, grant, applicant);
+  grantEscrowPda = (grant: PublicKey) => findGrantEscrow(this.programId, grant);
   depositAuthorityPda = (policy: PublicKey, prNumber: number | bigint, contributor: PublicKey) =>
     findDepositAuthority(this.programId, policy, prNumber, contributor);
 
@@ -285,6 +290,70 @@ export class UnicornMeshClient {
         tokenProgram: TOKEN_PROGRAM_ID,
       })
       .instruction();
+  }
+
+  // ───────────────────── Open calls ─────────────────────
+
+  /** Funder (this wallet): an open-call grant with its milestones and no project yet. */
+  async createOpenCallIxs(p: { grantId?: bigint; name: string; description: string; mint: PublicKey; milestones: { title: string; description: string; amount: bigint }[]; reviewWindowSecs?: number | null }) {
+    const grantId = p.grantId ?? BigInt(Date.now());
+    const { ix, grant } = await this.createGrantIx({ grantId, name: p.name, description: p.description, repoUrl: "", project: PublicKey.default, mint: p.mint, reviewWindowSecs: p.reviewWindowSecs });
+    const ixs: TransactionInstruction[] = [ix];
+    for (const [i, m] of p.milestones.entries()) ixs.push((await this.createMilestoneIx(grant, i, m.title, m.description, m.amount)).ix);
+    return { ixs, grant, grantId };
+  }
+
+  /** Applicant (this wallet) applies to an open-call grant. */
+  async applyIx(grant: PublicKey, p: { repoUrl: string; pitch: string; proposalUri?: string }) {
+    return this.program.methods
+      .applyToGrant(p.repoUrl, p.pitch, p.proposalUri ?? "")
+      .accountsPartial({ applicant: this.wallet, grant, application: this.applicationPda(grant, this.wallet), systemProgram: SystemProgram.programId })
+      .instruction();
+  }
+
+  /** Funder (this wallet) selects an applicant; it becomes the grant's project. */
+  async selectApplicantIx(grant: PublicKey, applicant: PublicKey) {
+    return this.program.methods
+      .selectApplicant()
+      .accountsPartial({ authority: this.wallet, grant, application: this.applicationPda(grant, applicant) })
+      .instruction();
+  }
+
+  // ───────────────────── Grant escrow (x402 funding) ─────────────────────
+
+  /** A grant's escrow: money paid here can only fund this grant or return to its funder. */
+  grantEscrowAddresses(grant: PublicKey, mint: PublicKey) {
+    const authority = this.grantEscrowPda(grant);
+    return { authority, token: getAssociatedTokenAddressSync(mint, authority, true) };
+  }
+
+  createGrantEscrowAccountIx(grant: PublicKey, mint: PublicKey) {
+    const { authority, token } = this.grantEscrowAddresses(grant, mint);
+    return createAssociatedTokenAccountIdempotentInstruction(this.wallet, token, authority, mint);
+  }
+
+  /** Anyone: moves the escrow into the grant as a deposit (same rules as depositing directly). */
+  async fundFromEscrowIx(grant: PublicKey, expectedNonce: number) {
+    const g = await this.program.account.grant.fetch(grant);
+    const { authority, token } = this.grantEscrowAddresses(grant, g.mint);
+    return this.program.methods
+      .fundFromEscrow(expectedNonce)
+      .accountsPartial({ caller: this.wallet, grant, mint: g.mint, vault: g.vault, escrowAuthority: authority, escrow: token, tokenProgram: TOKEN_PROGRAM_ID })
+      .instruction();
+  }
+
+  /** Anyone: returns unused escrow to the grant's funder. */
+  async reclaimGrantEscrowIxs(grant: PublicKey) {
+    const g = await this.program.account.grant.fetch(grant);
+    const { authority, token } = this.grantEscrowAddresses(grant, g.mint);
+    const funderToken = getAssociatedTokenAddressSync(g.mint, g.authority, true);
+    return [
+      createAssociatedTokenAccountIdempotentInstruction(this.wallet, funderToken, g.authority, g.mint),
+      await this.program.methods
+        .reclaimGrantEscrow()
+        .accountsPartial({ caller: this.wallet, grant, mint: g.mint, escrowAuthority: authority, escrow: token, funderToken, tokenProgram: TOKEN_PROGRAM_ID })
+        .instruction(),
+    ];
   }
 
   // ───────────────────── PatchBond builders ─────────────────────
@@ -626,6 +695,23 @@ export class UnicornMeshClient {
     const address = this.projectPda(owner);
     const a = await this.program.account.projectProfile.fetchNullable(address);
     return a ? toProject(address, a) : null;
+  }
+
+  /** Applications to one grant (oldest first), or every application. */
+  async fetchApplications(grant?: PublicKey): Promise<ApplicationView[]> {
+    const all = await this.program.account.application.all(grant ? this.grantFilter(grant) : []);
+    return all
+      .map((a) => ({
+        address: a.publicKey,
+        grant: a.account.grant,
+        applicant: a.account.applicant,
+        repoUrl: a.account.repoUrl,
+        pitch: a.account.pitch,
+        proposalUri: a.account.proposalUri,
+        status: enumKey(a.account.status) as ApplicationView["status"],
+        createdAt: num(a.account.createdAt),
+      }))
+      .sort((a, b) => a.createdAt - b.createdAt);
   }
 
   // ───────────────────── PatchBond fetching ─────────────────────

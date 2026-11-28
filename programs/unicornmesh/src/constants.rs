@@ -12,6 +12,11 @@ pub const DISTRIBUTION_SEED: &[u8] = b"distribution";
 pub const RECORD_SEED: &[u8] = b"record";
 #[constant]
 pub const PROJECT_SEED: &[u8] = b"project";
+#[constant]
+pub const APPLICATION_SEED: &[u8] = b"application";
+/// Owner of a grant's funding escrow (e.g. x402 payments to the grant).
+#[constant]
+pub const GRANT_ESCROW_SEED: &[u8] = b"grant_escrow";
 
 /// 10,000 basis points = 100%.
 pub const BPS_DENOMINATOR: u64 = 10_000;

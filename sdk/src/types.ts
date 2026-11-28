@@ -197,3 +197,20 @@ export interface ContributorView {
   firstBondAt: number;
   lastBondAt: number;
 }
+
+// ───────────── Open calls ─────────────
+export type ApplicationStatus = "pending" | "selected";
+
+export interface ApplicationView {
+  address: PublicKey;
+  grant: PublicKey;
+  applicant: PublicKey;
+  repoUrl: string;
+  pitch: string;
+  proposalUri: string;
+  status: ApplicationStatus;
+  createdAt: number;
+}
+
+/** A grant with no project yet: projects apply and the funder selects one. */
+export const isOpenCall = (g: { project: PublicKey; status: string }) => g.project.equals(PublicKey.default) && g.status === "draft";

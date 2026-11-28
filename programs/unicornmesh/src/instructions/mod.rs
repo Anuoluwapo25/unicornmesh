@@ -9,6 +9,7 @@ pub mod release_milestone_funds;
 pub mod cancel_grant;
 pub mod withdraw_remaining_funds;
 pub mod bond;
+pub mod open_call;
 
 pub use project::*;
 pub use create_grant::*;
@@ -21,6 +22,7 @@ pub use release_milestone_funds::*;
 pub use cancel_grant::*;
 pub use withdraw_remaining_funds::*;
 pub use bond::*;
+pub use open_call::*;
 
 use crate::error::UnicornMeshError;
 use anchor_lang::prelude::*;

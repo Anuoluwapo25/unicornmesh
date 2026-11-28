@@ -43,3 +43,11 @@ export const findContributor = (programId: PublicKey, wallet: PublicKey) =>
 /** Owner of a contributor's pre-paid bond deposit (e.g. an x402 payment) for one PR. */
 export const findDepositAuthority = (programId: PublicKey, policy: PublicKey, prNumber: BN | number | bigint, contributor: PublicKey) =>
   PublicKey.findProgramAddressSync([enc("deposit"), policy.toBuffer(), u64(prNumber), contributor.toBuffer()], programId)[0];
+
+// ───────────── Open calls and grant escrow ─────────────
+export const findApplication = (programId: PublicKey, grant: PublicKey, applicant: PublicKey) =>
+  PublicKey.findProgramAddressSync([enc("application"), grant.toBuffer(), applicant.toBuffer()], programId)[0];
+
+/** Owner of a grant's funding escrow (e.g. x402 payments to the grant). */
+export const findGrantEscrow = (programId: PublicKey, grant: PublicKey) =>
+  PublicKey.findProgramAddressSync([enc("grant_escrow"), grant.toBuffer()], programId)[0];

@@ -25,9 +25,11 @@ pub struct DepositFunds<'info> {
     pub token_program: Program<'info, Token>,
 }
 
-pub fn handle_deposit_funds(ctx: Context<DepositFunds>, amount: u64, expected_nonce: u32) -> Result<()> {
+/// The deposit rules, shared by a wallet deposit and an escrow (x402) deposit.
+/// In Draft the deposit must fund exactly the configuration the funder reviewed
+/// (`expected_nonce`), cover every milestone, and it activates the grant.
+pub(crate) fn apply_deposit(grant: &mut Grant, amount: u64, expected_nonce: u32) -> Result<()> {
     require!(amount > 0, UnicornMeshError::ZeroAmount);
-    let grant = &mut ctx.accounts.grant;
     let new_total = grant
         .total_deposited
         .checked_add(amount)
@@ -35,7 +37,6 @@ pub fn handle_deposit_funds(ctx: Context<DepositFunds>, amount: u64, expected_no
 
     match grant.status {
         GrantStatus::Draft => {
-            // The funder must be funding exactly the configuration they reviewed.
             require!(expected_nonce == grant.config_nonce, UnicornMeshError::ConfigChanged);
             require!(grant.milestone_count > 0, UnicornMeshError::DistributionMissing);
             require!(
@@ -50,6 +51,11 @@ pub fn handle_deposit_funds(ctx: Context<DepositFunds>, amount: u64, expected_no
         _ => return err!(UnicornMeshError::GrantClosed),
     }
     grant.total_deposited = new_total;
+    Ok(())
+}
+
+pub fn handle_deposit_funds(ctx: Context<DepositFunds>, amount: u64, expected_nonce: u32) -> Result<()> {
+    apply_deposit(&mut ctx.accounts.grant, amount, expected_nonce)?;
 
     token::transfer_checked(
         CpiContext::new(

@@ -106,6 +106,32 @@ impl Grant {
 }
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, Debug, InitSpace)]
+pub enum ApplicationStatus {
+    Pending,
+    Selected,
+}
+
+/// A project's application to an open-call grant (one per grant per wallet).
+#[account]
+#[derive(InitSpace)]
+pub struct Application {
+    pub grant: Pubkey,
+    /// Applicant's wallet. Becomes the grant's project if selected.
+    pub applicant: Pubkey,
+    #[max_len(128)]
+    pub repo_url: String,
+    /// Why this project should get the grant, in the applicant's words.
+    #[max_len(280)]
+    pub pitch: String,
+    /// Optional link to a fuller proposal.
+    #[max_len(200)]
+    pub proposal_uri: String,
+    pub status: ApplicationStatus,
+    pub created_at: i64,
+    pub bump: u8,
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, Debug, InitSpace)]
 pub enum MilestoneStatus {
     Pending,
     Submitted,
