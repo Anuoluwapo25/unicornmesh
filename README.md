@@ -30,7 +30,7 @@ See [COMPETITIVE_ANALYSIS.md](COMPETITIVE_ANALYSIS.md) for how this relates to D
 | PatchBond (refundable PR bonds) | ✅ On-chain escrow, checker engine, signed reports, GitHub bot, bond page, `yarn demo:patchbond` · ⏳ not yet run against a live GitHub repo |
 | End-to-end demo with real SPL token transfers | ✅ Verified on a local validator: 240 / 100 / 60 USDC paid, 600 left in escrow (see below) |
 | Web app (Next.js 16) | ✅ Builds; all pages render against live program state |
-| **Devnet deployment** | ⏳ **Pending.** The deploy wallet needs about 3 devnet SOL and the public faucet was rate-limiting. See [Deploying to devnet](#deploying-to-devnet). |
+| **Devnet deployment** | ✅ **Live.** Program [`AcMjJHQC6GKcKZduwBeCpzMw2xniJkDymshhgrDDEwgx`](https://explorer.solana.com/address/AcMjJHQC6GKcKZduwBeCpzMw2xniJkDymshhgrDDEwgx?cluster=devnet). The full PatchBond demo runs against it: `RPC_URL=https://api.devnet.solana.com yarn demo:patchbond` |
 | Supabase metadata | ✅ Optional integration and schema. The app works without it. |
 | AI grant assistant (optional in brief) | ❌ Not implemented |
 
@@ -39,7 +39,7 @@ See [COMPETITIVE_ANALYSIS.md](COMPETITIVE_ANALYSIS.md) for how this relates to D
 | | |
 |---|---|
 | Program ID | `AcMjJHQC6GKcKZduwBeCpzMw2xniJkDymshhgrDDEwgx` |
-| Cluster | Devnet (pending, see above) · Localnet (verified) |
+| Cluster | **Devnet** ([Explorer](https://explorer.solana.com/address/AcMjJHQC6GKcKZduwBeCpzMw2xniJkDymshhgrDDEwgx?cluster=devnet)) · Localnet (verified) |
 | Token program | SPL Token (`TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA`) |
 | USDC mint | Configurable via `NEXT_PUBLIC_USDC_MINT`. Demos use a 6-decimal UnicornMesh test-USDC mint created by `yarn test-usdc`. |
 
@@ -106,6 +106,9 @@ The report is canonical JSON. Its SHA-256 is written on-chain into the bond (`ve
 ```bash
 solana-test-validator --reset --bpf-program AcMjJHQC6GKcKZduwBeCpzMw2xniJkDymshhgrDDEwgx target/deploy/unicornmesh.so
 yarn demo:patchbond                        # add ANTHROPIC_API_KEY=… for the AI claim review
+
+# or against the live devnet program (funds its demo wallets from your CLI wallet, ~0.2 SOL)
+RPC_URL=https://api.devnet.solana.com yarn demo:patchbond
 ```
 
 This uses the real program, real transactions, the real bot and checker, with GitHub simulated in memory. Three PRs go through: a real fix (Pass, refunded), a PR calling two functions that don't exist (Slop with `file:line`; the bot's own forfeit attempt is rejected, then the maintainer forfeits) and a PR that tries prompt injection (Unsure, then merged and refunded). After that, every verdict is verified against the chain, an edited comment is caught, and the ledger balances to the last unit.
@@ -116,6 +119,18 @@ This uses the real program, real transactions, the real bot and checker, with Gi
 2. Set the `PATCHBOND_*` variables in `app/.env.local` (see `app/.env.example`) and deploy the app.
 3. Add a GitHub webhook to `https://<app>/api/patchbond/webhook` with the same secret. Events: *Pull requests, Issue comments, Check suites, Statuses*.
 4. Call `GET /api/patchbond/sweep` hourly with `Authorization: Bearer $CRON_SECRET`.
+
+## Built before vs during the hackathon (Dev3pack, 27–29 Nov 2026)
+
+The git history is the record:
+
+| Commit | Date | What |
+|---|---|---|
+| `12b8f54` | 27 Nov 2026 | UnicornMesh grant protocol (then named GrantMesh): milestone grants with dependency-aware USDC splits, the web app, the SDK and its tests |
+| `32c39bc` | 28 Nov 2026 | Rename to UnicornMesh. All of **PatchBond**: the bond escrow and pricing instructions, the checker engine, signed reports, the GitHub bot, the bond page, the demo and 73 new tests |
+| later commits | 28–29 Nov 2026 | Devnet deployment, documentation |
+
+Open-source libraries used: Anchor, the Solana web3.js and SPL Token clients, Next.js, the Anthropic SDK, @noble/curves and @noble/hashes. AI coding tools helped write the code, as the hackathon rules allow.
 
 ## Repository layout
 
@@ -186,7 +201,8 @@ On-chain balance changes:
 ## Deploying to devnet
 
 ```bash
-# 1. fund the deploy wallet (about 3 SOL: about 2.1 SOL rent for the 414 KB program, plus fees)
+# 1. fund the deploy wallet (about 6 SOL at peak: 2.96 SOL rent for the 582 KB program, plus the same
+#    again briefly for the upload buffer, which is refunded)
 #    https://faucet.solana.com, or: solana airdrop 2 --url devnet  (repeat; rate-limited)
 solana balance -k ~/.config/solana/id.json --url devnet
 

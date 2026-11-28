@@ -17,7 +17,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { AnchorProvider, Wallet } from "@anchor-lang/core";
 import { createMint, getAccount, getAssociatedTokenAddressSync, getOrCreateAssociatedTokenAccount, mintTo } from "@solana/spl-token";
-import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey, Transaction } from "@solana/web3.js";
+import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction, sendAndConfirmTransaction } from "@solana/web3.js";
 import { readFileSync } from "fs";
 import { homedir } from "os";
 import { join } from "path";
@@ -27,6 +27,9 @@ import { PatchBondBot, VERDICT_MARKER, parseComment, snapshotFromDir, verifyRepo
 import { FakeGitHub } from "../patchbond/src/fake-github";
 
 const RPC = process.env.RPC_URL ?? "http://127.0.0.1:8899";
+const LOCAL = /127\.0\.0\.1|localhost/.test(RPC);
+const CLUSTER = LOCAL ? `custom&customUrl=${encodeURIComponent(RPC)}` : RPC.includes("devnet") ? "devnet" : "mainnet-beta";
+const explorer = (k: "tx" | "address", v: string) => `https://explorer.solana.com/${k}/${v}?cluster=${CLUSTER}`;
 const REPO = "acme/indexer";
 const C = { dim: "\x1b[2m", bold: "\x1b[1m", green: "\x1b[32m", red: "\x1b[31m", yellow: "\x1b[33m", cyan: "\x1b[36m", reset: "\x1b[0m" };
 const say = (s = "") => console.log(s);
@@ -66,8 +69,17 @@ async function main() {
 
   head("Setup");
   const [maintainerKp, checkerKp, treasury, alice, mallory, bob] = Array.from({ length: 6 }, () => Keypair.generate());
-  for (const kp of [maintainerKp, checkerKp, alice, mallory, bob]) {
-    await connection.confirmTransaction(await connection.requestAirdrop(kp.publicKey, LAMPORTS_PER_SOL), "confirmed");
+  // Localnet: airdrop. Devnet: airdrops are rate-limited, so fund the demo wallets from your CLI wallet (~0.2 SOL total).
+  if (LOCAL) {
+    for (const kp of [maintainerKp, checkerKp, alice, mallory, bob]) {
+      await connection.confirmTransaction(await connection.requestAirdrop(kp.publicKey, LAMPORTS_PER_SOL), "confirmed");
+    }
+  } else {
+    const fund = new Transaction();
+    for (const [kp, sol] of [[maintainerKp, 0.05], [checkerKp, 0.1], [alice, 0.01], [mallory, 0.01], [bob, 0.01]] as const) {
+      fund.add(SystemProgram.transfer({ fromPubkey: payer.publicKey, toPubkey: kp.publicKey, lamports: Math.round(sol * LAMPORTS_PER_SOL) }));
+    }
+    await sendAndConfirmTransaction(connection, fund, [payer], { commitment: "confirmed" });
   }
   const mint = await createMint(connection, payer, payer.publicKey, null, 6, undefined, { commitment: "confirmed" });
   for (const kp of [alice, mallory, bob]) {
@@ -93,6 +105,7 @@ async function main() {
   await maintainer.send([ix]);
   say(`Maintainer registered ${C.bold}${REPO}${C.reset} and a bond policy: base ${usdc(toBaseUnits("0.5"))}, +25% per open bond, decided within 7 days.`);
   say(`${C.dim}Policy ${policy.toBase58()} · checker (the bot) ${checkerKp.publicKey.toBase58()}${C.reset}`);
+  if (!LOCAL) say(`${C.dim}Explorer: ${explorer("address", policy.toBase58())}${C.reset}`);
 
   const gh = new FakeGitHub();
   const anthropic = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
@@ -102,7 +115,7 @@ async function main() {
     checker: checkerKp,
     anthropic,
     publicUrl: "https://unicornmesh.app",
-    explorer: (k, v) => `https://explorer.solana.com/${k}/${v}?cluster=custom`,
+    explorer,
   });
   say(`AI claim review: ${anthropic ? `${C.green}on (claude-opus-5-5)${C.reset}` : `${C.yellow}off${C.reset} ${C.dim}(set ANTHROPIC_API_KEY to enable)${C.reset}`}`);
 
@@ -129,6 +142,7 @@ async function main() {
   const o101 = await contribute(alice, "alice", 101);
   showComment(gh, 101);
   const b101 = (await bondOf(101))!;
+  if (!LOCAL) say(`   ${C.dim}${explorer("address", b101.address.toBase58())}${C.reset}`);
   say(`   ${C.green}✔ ${o101.action}${C.reset} · bond ${b101.status} · alice's balance ${usdc(before101)} → ${usdc(await balance(alice.publicKey))}`);
 
   // ─── #102 hallucinated call ───
@@ -138,6 +152,7 @@ async function main() {
   await bot.onPullOpened(REPO, pull102);
   const o102 = await contribute(mallory, "mallory", 102);
   showComment(gh, 102);
+  if (!LOCAL) say(`   ${C.dim}${explorer("address", maintainer.bondPda(policy, 102).toBase58())}${C.reset}`);
   say(`   ${C.red}✖ ${o102.action}${C.reset} · bond is still ${C.bold}${(await bondOf(102))!.status}${C.reset}: the bot cannot take it.`);
   const tryBot = await clientFor(checkerKp)
     .send(await clientFor(checkerKp).forfeitBondIxs(maintainer.bondPda(policy, 102), "bot tries to forfeit"))
