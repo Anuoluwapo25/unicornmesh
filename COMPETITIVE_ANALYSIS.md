@@ -1,8 +1,8 @@
-# GrantMesh: Competitive Analysis
+# UnicornMesh: Competitive Analysis
 
 *Research date: 27 November 2026. Sources are cited inline. Claims marked **[unverified]** could not be confirmed from a primary source during research. Projects change quickly, so re-check before quoting any of this externally.*
 
-**GrantMesh in one line:** an Anchor program on Solana where a funder escrows USDC in a PDA, defines milestones, and each milestone carries a basis-point split between the main project and the maintainers of its registered upstream dependencies. On approval, the split is executed on-chain. Recipients are locked once funded. Supabase holds metadata only.
+**UnicornMesh in one line:** an Anchor program on Solana where a funder escrows USDC in a PDA, defines milestones, and each milestone carries a basis-point split between the main project and the maintainers of its registered upstream dependencies. On approval, the split is executed on-chain. Recipients are locked once funded. Supabase holds metadata only.
 
 ---
 
@@ -31,7 +31,7 @@
 - **Dependencies:** native and percentage-based, with up to 200 split receivers. Splitting can be triggered by anyone and recipients then collect, so payouts are pull-based. Lists settle monthly on mainnet and daily on other chains. The protocol charges no fees ([llms-full.txt](https://docs.drips.network/llms-full.txt)).
 - **Escrow and milestones:** none. List owners "can change recipients at any time" ([Drip Lists](http://docs.drips.network/support-your-dependencies/overview/)).
 
-**Drips is the closest prior art to GrantMesh's dependency splits. It is on EVM and has been live for years.**
+**Drips is the closest prior art to UnicornMesh's dependency splits. It is on EVM and has been live for years.**
 
 ## POTLOCK
 
@@ -67,7 +67,7 @@
 
 | | Chain | On-chain escrow | Milestones | Recurring | Dependency split | Multi-recipient split per payout | Recipient immutability |
 |---|---|---|---|---|---|---|---|
-| **GrantMesh** (planned) | Solana | Yes (PDA, USDC) | Yes | No (v1) | Yes, bps per milestone | Yes | Locked after funding |
+| **UnicornMesh** (planned) | Solana | Yes (PDA, USDC) | Yes | No (v1) | Yes, bps per milestone | Yes | Locked after funding |
 | **GrantFox** | Stellar | Partial, via Trustless Work **[unverified in prod]** | Claimed in repo | No | No | No | n/a |
 | **Drips** | Ethereum, Filecoin, OP, Metis | No (streams/balances) | No | Yes (streams) | **Yes**, up to 200 receivers | Yes | No: owners can edit |
 | **POTLOCK** | NEAR (+ multichain donations) | Matching pool only | No | No | No | QF payouts to many projects | Admin can overwrite config |
@@ -79,22 +79,22 @@
 
 ---
 
-## 4. What GrantMesh can realistically differentiate on
+## 4. What UnicornMesh can realistically differentiate on
 
 These are framed as positioning, not firsts. Drips already pays dependencies on EVM, and Allo has milestone tranches on EVM.
 
 1. **Combining milestones with a dependency split in one escrow.** None of the projects reviewed puts funder-approved milestones *and* a per-milestone dependency split in the same contract. Drips has splits without milestones; Allo and GrantFox have milestones without dependency splits. This is a narrow but defensible combination.
-2. **Solana-native USDC with push settlement.** Drips needs a settlement cycle and a collect step. GrantMesh can split and transfer in the approval transaction, at Solana fees. That is a concrete UX gain over cycle-based splitting.
+2. **Solana-native USDC with push settlement.** Drips needs a settlement cycle and a collect step. UnicornMesh can split and transfer in the approval transaction, at Solana fees. That is a concrete UX gain over cycle-based splitting.
 3. **Recipients that cannot be changed after funding.** Drips list owners can change recipients, and POTLOCK admins can overwrite configuration. Locking recipients gives funders a stronger guarantee, at the cost of flexibility (see risks).
 4. **A credible Solana slot for this pattern.** Solana's existing tools are bounty boards (Octasol, Superteam Earn), time-based release (Streamflow) or general governance (Realms). Funders who are already on Solana have no obvious grant-plus-dependency option today. **[Unverified]**: we did not survey all Solana grant tooling.
 5. **Composability with existing tools rather than competing with them.** For example, a milestone could release into a Streamflow vesting stream, or a Realms DAO could be the approving funder through CPI or a multisig signer.
 
 ## 5. Features to adapt rather than copy
 
-- **Drips' arbitrary-depth dependency trees.** Recursive splitting is gas-heavy and hard to reason about, and Solana's per-transaction compute and account limits make it worse. Cap GrantMesh at a flat list of direct dependencies per milestone, with a small `MAX_RECIPIENTS` such as 8 to 16. Deeper dependencies can opt in by being registered projects themselves.
+- **Drips' arbitrary-depth dependency trees.** Recursive splitting is gas-heavy and hard to reason about, and Solana's per-transaction compute and account limits make it worse. Cap UnicornMesh at a flat list of direct dependencies per milestone, with a small `MAX_RECIPIENTS` such as 8 to 16. Deeper dependencies can opt in by being registered projects themselves.
 - **Drips' repo claiming through an oracle and `FUNDING.json`.** It is well designed but operationally heavy: the oracle provider has been migrated at least twice. Copying it means taking on a GitHub-ownership oracle. Start with signed wallet registration plus off-chain verification recorded in metadata, and be explicit that on-chain ownership proof is out of scope.
 - **Funding unclaimed recipients (Drips).** Escrowing for unclaimed parties creates stuck funds. If it is supported, add an explicit claim deadline and a path back to the funder.
-- **POTLOCK's off-chain payout calculation with an admin "emergency" overwrite.** This conflicts with GrantMesh's "locked recipients" promise. If an admin escape hatch exists, it must be scoped (for example, refund only), time-locked and documented.
+- **POTLOCK's off-chain payout calculation with an admin "emergency" overwrite.** This conflicts with UnicornMesh's "locked recipients" promise. If an admin escape hatch exists, it must be scoped (for example, refund only), time-locked and documented.
 - **Bounty-board flows (Octasol, Superteam Earn, GrantFox UX Bounties).** Single-recipient, merge-triggered release is a different product. Do not let the UI drift into issue bounties.
 - **Streamflow-style cancellation flags.** Copying "sender can cancel" semantics into milestone escrow undermines recipients. Define precisely when a funder can reclaim funds, such as after a milestone deadline or by mutual cancellation.
 - **QF and matching (POTLOCK, Allo).** QF is sybil-sensitive and needs identity infrastructure. It is out of scope unless partnered.
@@ -109,7 +109,7 @@ These are framed as positioning, not firsts. Drips already pays dependencies on 
 - **Single-approver trust.** "Funder approves" makes the funder the sole oracle, with no dispute mechanism. GrantFox and POTLOCK both added dispute or challenge windows. Consider an optional challenge period or a neutral arbiter role.
 - **Off-chain metadata integrity.** If Supabase holds milestone descriptions, store a content hash on-chain so the record cannot be silently edited.
 - **USDC mint assumptions.** Pin the mint. Decide explicitly on Token-2022 and on handling USDC freeze authority.
-- **Upgrade authority.** Streamflow's mainnet programs are immutable. An upgradeable GrantMesh program weakens the "locked" guarantee, so publish the upgrade-authority policy (multisig or time-lock).
+- **Upgrade authority.** Streamflow's mainnet programs are immutable. An upgradeable UnicornMesh program weakens the "locked" guarantee, so publish the upgrade-authority policy (multisig or time-lock).
 - **Audit.** Every comparable live protocol (Drips, POTLOCK, Streamflow) has published audits or audit folders. Plan for one before mainnet funds.
 
 **Opportunities**

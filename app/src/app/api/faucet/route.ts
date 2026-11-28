@@ -8,7 +8,7 @@ import {
 /**
  * Devnet test-USDC faucet. The mint authority key lives only in the server
  * environment (FAUCET_SECRET_KEY) and is never sent to the browser.
- * This faucet mints a GrantMesh *test* token, not Circle USDC.
+ * This faucet mints a UnicornMesh *test* token, not Circle USDC.
  */
 const AMOUNT = 1_000n * 1_000_000n;
 const COOLDOWN_MS = 60_000;

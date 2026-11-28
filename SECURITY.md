@@ -1,6 +1,6 @@
 # Security model
 
-GrantMesh holds funds in escrow, so its main job is to make sure money can only leave the vault in the ways everyone agreed to up front. This document covers each control, where it is enforced, and which test covers it.
+UnicornMesh holds funds in escrow, so its main job is to make sure money can only leave the vault in the ways everyone agreed to up front. This document covers each control, where it is enforced, and which test covers it.
 
 > **Status:** hackathon MVP. **Not audited.** Do not use it with real funds on mainnet.
 
@@ -16,7 +16,7 @@ GrantMesh holds funds in escrow, so its main job is to make sure money can only 
 
 ## Controls
 
-| Requirement | Enforcement | Test (`tests/grantmesh.ts`) |
+| Requirement | Enforcement | Test (`tests/unicornmesh.ts`) |
 |---|---|---|
 | PDA seed validation | Every account is derived from `seeds` and `bump`: the grant from `(funder, grant_id)`, the vault from the grant, milestones from `(grant, index)`, and the distribution and record from the milestone. The release instruction re-derives the milestone and distribution PDAs and checks `has_one = grant` and `has_one = milestone`. | all |
 | Account ownership | Anchor `Account<T>` checks the owner and discriminator. Raw recipient accounts in `remaining_accounts` are checked for `owner == spl_token::ID` before deserialising. | *rejects a release whose recipient accounts do not match* |

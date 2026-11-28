@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowUpRight, GitBranch, Layers } from "lucide-react";
-import type { GrantView } from "@grantmesh/sdk";
+import type { GrantView } from "@unicornmesh/sdk";
 import type { Protocol } from "@/lib/data";
 import { colorFor, repoName, timeAgo, usd } from "@/lib/format";
 import { GrantStatusBadge } from "./status";
@@ -49,9 +49,9 @@ export function GrantCard({ grant, protocol }: { grant: GrantView; protocol: Pro
         <ProgressBar
           className="mt-3"
           segments={[
-            { value: Number(grant.totalReleased), color: "#3ee8a5", label: "Released" },
-            { value: Number(outstanding > 0n ? outstanding : 0n), color: "rgba(255,255,255,.14)", label: "Committed" },
-            { value: Number(grant.totalForfeited), color: "rgba(255,107,107,.5)", label: "Rejected" },
+            { value: Number(grant.totalReleased), color: "#0e9f6e", label: "Released" },
+            { value: Number(outstanding > 0n ? outstanding : 0n), color: "rgba(18,20,23,.1)", label: "Committed" },
+            { value: Number(grant.totalForfeited), color: "rgba(212,61,61,.5)", label: "Rejected" },
           ]}
         />
         <div className="mt-4 flex items-center gap-4 text-xs text-fg-3">

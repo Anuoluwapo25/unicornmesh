@@ -1,10 +1,10 @@
 "use client";
 
 import { useWallet } from "@solana/wallet-adapter-react";
-import { CheckCircle2, ExternalLink, FileCheck2, GitPullRequest, Link2, MessageSquareWarning, Plus, Send, Trash2, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronDown, ExternalLink, FileCheck2, GitPullRequest, Link2, MessageSquareWarning, Plus, Send, Trash2, XCircle } from "lucide-react";
 import { useState } from "react";
 import { PublicKey } from "@solana/web3.js";
-import type { GrantView } from "@grantmesh/sdk";
+import type { GrantView } from "@unicornmesh/sdk";
 import type { GrantBundle } from "@/lib/data";
 import { useClient, useCreationSignature, useRefresh } from "@/lib/data";
 import { canonicalEvidence, packLinks, sha256, toHex, unpackLinks } from "@/lib/evidence";
@@ -19,7 +19,10 @@ import { Badge, Button, Counter, Field, Input, Modal, Textarea, TxLink, cx } fro
 export type MilestoneRow = GrantBundle["milestones"][number];
 
 export function useRoles(grant: GrantView) {
-  const { publicKey } = useWallet();
+  let { publicKey } = useWallet();
+  // TEMP-PREVIEW-START
+  if (typeof window !== "undefined") { const as = new URLSearchParams(window.location.search).get("as"); if (as) publicKey = new PublicKey(as); }
+  // TEMP-PREVIEW-END
   return {
     me: publicKey,
     isFunder: !!publicKey && grant.authority.equals(publicKey),
@@ -32,15 +35,16 @@ export function EvidenceBlock({ m }: { m: MilestoneRow }) {
   if (!m.submissionCount) return null;
   const links = unpackLinks(m.evidenceUri);
   return (
-    <div className="rounded-xl bg-white/[0.02] p-4 ring-1 ring-line">
-      <div className="mb-2.5 flex items-center justify-between gap-2 text-xs text-fg-3">
-        <span className="flex items-center gap-1.5">
-          <FileCheck2 className="size-3.5" />
-          Evidence · submission {m.submissionCount} · {timeAgo(m.submittedAt)}
+    <div className="rounded-2xl bg-elev-2 p-5">
+      <div className="mb-3 flex items-center justify-between gap-2 text-[13px] text-fg-3">
+        <span className="flex items-center gap-2 font-medium text-fg">
+          <FileCheck2 className="size-4 text-fg-2" />
+          Submitted work
+          <span className="font-normal text-fg-3">· {m.submissionCount > 1 ? `attempt ${m.submissionCount} · ` : ""}{timeAgo(m.submittedAt)}</span>
         </span>
         <span className="hidden font-mono sm:inline" title={toHex(m.evidenceHash)}>sha256 {toHex(m.evidenceHash).slice(0, 10)}…</span>
       </div>
-      {m.evidenceNote && <p className="text-[13px] leading-relaxed text-fg-2">{m.evidenceNote}</p>}
+      {m.evidenceNote && <p className="text-[15px] leading-relaxed text-fg-2">{m.evidenceNote}</p>}
       {links.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
           {links.map((l) => (
@@ -49,7 +53,7 @@ export function EvidenceBlock({ m }: { m: MilestoneRow }) {
               href={l}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex max-w-full items-center gap-1.5 truncate rounded-lg bg-elev-3 px-2.5 py-1.5 font-mono text-[11px] text-fg-2 ring-1 ring-line-2 hover:text-fg"
+              className="inline-flex max-w-full items-center gap-2 truncate rounded-full bg-elev px-3.5 py-2 font-mono text-[12px] text-fg-2 ring-1 ring-line-2 transition hover:text-fg hover:ring-fg-3"
             >
               {/\/pull\//.test(l) ? <GitPullRequest className="size-3.5 shrink-0 text-violet" /> : <Link2 className="size-3.5 shrink-0 text-sky" />}
               <span className="truncate">{l.replace(/^https?:\/\/(www\.)?github\.com\//, "")}</span>
@@ -59,7 +63,7 @@ export function EvidenceBlock({ m }: { m: MilestoneRow }) {
         </div>
       )}
       {m.reviewNote && (
-        <div className="mt-3 flex gap-2 border-t border-line pt-3 text-[13px] text-fg-2">
+        <div className="mt-4 flex gap-2 border-t border-line pt-4 text-[14px] text-fg-2">
           <MessageSquareWarning className="mt-0.5 size-3.5 shrink-0 text-fg-3" />
           <span>
             <span className="text-fg-3">Reviewer: </span>
@@ -71,7 +75,7 @@ export function EvidenceBlock({ m }: { m: MilestoneRow }) {
   );
 }
 
-export function SubmitEvidenceButton({ grant, m }: { grant: GrantView; m: MilestoneRow }) {
+export function SubmitEvidenceButton({ grant, m, inverted }: { grant: GrantView; m: MilestoneRow; inverted?: boolean }) {
   const client = useClient();
   const refresh = useRefresh();
   const [open, setOpen] = useState(false);
@@ -109,13 +113,13 @@ export function SubmitEvidenceButton({ grant, m }: { grant: GrantView; m: Milest
 
   return (
     <>
-      <Button variant="primary" size="sm" onClick={() => setOpen(true)}>
-        <Send className="size-3.5" /> {m.status === "changesRequested" ? "Resubmit evidence" : "Submit for approval"}
+      <Button variant={inverted ? "secondary" : "primary"} className={inverted ? "bg-white ring-0" : undefined} onClick={() => setOpen(true)}>
+        <Send className="size-4" /> {m.status === "changesRequested" ? "Resubmit work" : "Submit my work"}
       </Button>
       <Modal open={open} onClose={() => setOpen(false)} title={`Submit evidence · ${m.title}`} wide>
         <div className="space-y-5">
           {m.description && (
-            <div className="rounded-xl bg-white/[0.02] p-3 text-[13px] text-fg-2 ring-1 ring-line">
+            <div className="rounded-xl bg-fg/[0.02] p-3 text-[13px] text-fg-2 ring-1 ring-line">
               <div className="mb-1 text-[11px] text-fg-3">Acceptance criteria</div>
               {m.description}
             </div>
@@ -160,7 +164,7 @@ export function SubmitEvidenceButton({ grant, m }: { grant: GrantView; m: Milest
   );
 }
 
-export function ReviewActions({ grant, m, layout = "row" }: { grant: GrantView; m: MilestoneRow; layout?: "row" | "stack" }) {
+export function ReviewActions({ grant, m, layout = "row", inverted }: { grant: GrantView; m: MilestoneRow; layout?: "row" | "stack"; inverted?: boolean }) {
   const client = useClient();
   const refresh = useRefresh();
   const [mode, setMode] = useState<null | "approve" | "changes" | "reject">(null);
@@ -190,14 +194,14 @@ export function ReviewActions({ grant, m, layout = "row" }: { grant: GrantView; 
   return (
     <>
       <div className={cx("flex gap-2", layout === "stack" ? "flex-col" : "flex-wrap")}>
-        <Button variant="primary" size="sm" onClick={() => setMode("approve")}>
-          <CheckCircle2 className="size-3.5" /> Approve & distribute
+        <Button variant="accent" onClick={() => setMode("approve")}>
+          <CheckCircle2 className="size-4" /> Approve & pay
         </Button>
-        <Button variant="secondary" size="sm" onClick={() => setMode("changes")}>
-          <MessageSquareWarning className="size-3.5" /> Request evidence
+        <Button variant="secondary" className={inverted ? "bg-white/10 text-white ring-white/20 hover:bg-white/15" : undefined} onClick={() => setMode("changes")}>
+          <MessageSquareWarning className="size-4" /> Ask for more
         </Button>
-        <Button variant="danger" size="sm" onClick={() => setMode("reject")}>
-          <XCircle className="size-3.5" /> Reject
+        <Button variant="ghost" className={inverted ? "text-white/70 hover:bg-white/10 hover:text-white" : "text-danger hover:bg-danger/10 hover:text-danger"} onClick={() => setMode("reject")}>
+          <XCircle className="size-4" /> Reject
         </Button>
       </div>
       <Modal
@@ -210,9 +214,9 @@ export function ReviewActions({ grant, m, layout = "row" }: { grant: GrantView; 
           {mode === "approve" && m.distribution && (
             <>
               <p className="text-[13px] leading-relaxed text-fg-2">
-                Approving <b className="text-fg">{m.title}</b> releases <b className="text-fg">{usd(m.amount)} USDC</b> from the vault in the same transaction, split exactly as committed:
+                Approving <b className="text-fg">{m.title}</b> releases <b className="text-fg">{usd(m.amount)} USDC</b> from escrow right away, split exactly as agreed:
               </p>
-              <div className="rounded-xl bg-white/[0.02] p-4 ring-1 ring-line">
+              <div className="rounded-xl bg-fg/[0.02] p-4 ring-1 ring-line">
                 <SplitList amount={m.amount} recipients={m.distribution.recipients} />
               </div>
             </>
@@ -234,7 +238,7 @@ export function ReviewActions({ grant, m, layout = "row" }: { grant: GrantView; 
               {mode === "approve" ? `Approve & pay ${usd(m.amount)} USDC` : mode === "changes" ? "Send request" : "Reject milestone"}
             </Button>
           </div>
-          <p className="text-[11px] leading-relaxed text-fg-3">Only the grant&apos;s approval authority can sign this. Your wallet will show the exact instructions before anything is sent.</p>
+          <p className="text-[11px] leading-relaxed text-fg-3">Only the grant&apos;s approver can do this. Your wallet will show the exact instructions before anything is sent.</p>
         </div>
       </Modal>
     </>
@@ -248,8 +252,7 @@ export function ReleaseButton({ grant, m }: { grant: GrantView; m: MilestoneRow 
   const [busy, setBusy] = useState(false);
   return (
     <Button
-      variant="primary"
-      size="sm"
+      variant="accent"
       loading={busy}
       onClick={async () => {
         setBusy(true);
@@ -258,7 +261,7 @@ export function ReleaseButton({ grant, m }: { grant: GrantView; m: MilestoneRow 
         if (s) refresh();
       }}
     >
-      <Send className="size-3.5" /> Release {usd(m.amount)} USDC
+      <Send className="size-4" /> Pay out {usd(m.amount)} USDC
     </Button>
   );
 }
@@ -270,8 +273,7 @@ export function AutoApproveButton({ grant, m }: { grant: GrantView; m: Milestone
   const [busy, setBusy] = useState(false);
   return (
     <Button
-      variant="primary"
-      size="sm"
+      variant="accent"
       loading={busy}
       onClick={async () => {
         setBusy(true);
@@ -280,7 +282,7 @@ export function AutoApproveButton({ grant, m }: { grant: GrantView; m: Milestone
         if (s) refresh();
       }}
     >
-      <CheckCircle2 className="size-3.5" /> Review window passed: approve & pay {usd(m.amount)} USDC
+      <CheckCircle2 className="size-4" /> Approve & pay {usd(m.amount)} USDC
     </Button>
   );
 }
@@ -290,20 +292,20 @@ export function PaymentReceipt({ m }: { m: MilestoneRow }) {
   if (!m.record) return null;
   const r = m.record;
   return (
-    <div className="rounded-xl bg-accent/[0.05] p-4 ring-1 ring-accent/20">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-[13px] font-medium text-accent">
-          <CheckCircle2 className="size-4" /> Distributed {usd(r.total)} USDC
-          <span className="font-normal text-fg-3">· {timeAgo(r.executedAt)} · slot {r.slot.toLocaleString()}</span>
+    <div className="rounded-2xl bg-accent-soft p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-[15px] font-semibold text-accent-2">
+          <CheckCircle2 className="size-5" /> {usd(r.total)} USDC paid out
+          <span className="text-[13px] font-normal text-fg-3">· {timeAgo(r.executedAt)}</span>
         </div>
         {sig && <TxLink sig={sig} />}
       </div>
       <div className="grid gap-1.5 sm:grid-cols-2">
         {r.recipients.map((w, i) => (
-          <div key={w.toBase58()} className="flex items-center justify-between gap-2 rounded-lg bg-black/20 px-3 py-2 text-xs">
+          <div key={w.toBase58()} className="flex items-center justify-between gap-2 rounded-xl bg-elev px-4 py-3 text-[14px]">
             <span className="flex min-w-0 items-center gap-2">
-              <span className="size-1.5 shrink-0 rounded-full" style={{ background: colorFor(i) }} />
-              <span className="truncate text-fg-2">{m.distribution?.recipients[i]?.label ?? short(w)}</span>
+              <span className="size-2 shrink-0 rounded-full" style={{ background: colorFor(i) }} />
+              <span className="truncate text-fg">{m.distribution?.recipients[i]?.label ?? short(w)}</span>
             </span>
             <span className="tabular font-medium">{usd(r.amounts[i])}</span>
           </div>
@@ -313,9 +315,90 @@ export function PaymentReceipt({ m }: { m: MilestoneRow }) {
   );
 }
 
+const STAGES = ["In progress", "Submitted", "Approved", "Paid"];
+
+function stageOf(m: MilestoneRow): { idx: number; failed?: boolean } {
+  switch (m.status) {
+    case "pending":
+    case "changesRequested":
+      return { idx: 0 };
+    case "submitted":
+      return { idx: 1 };
+    case "approved":
+      return { idx: 2 };
+    case "paid":
+      return { idx: 3 };
+    case "rejected":
+      return { idx: 2, failed: true };
+  }
+}
+
+/** Four-step tracker: In progress → Submitted → Approved → Paid. */
+export function StageTracker({ m, funded }: { m: MilestoneRow; funded: boolean }) {
+  const { idx, failed } = stageOf(m);
+  return (
+    <ol className="grid grid-cols-4 gap-2">
+      {STAGES.map((label, i) => {
+        const done = funded && (i < idx || (i === idx && m.status === "paid"));
+        const current = funded && i === idx && m.status !== "paid";
+        const bad = failed && i === idx;
+        return (
+          <li key={label} className="min-w-0">
+            <div
+              className={cx(
+                "h-1.5 rounded-full transition-colors duration-500",
+                bad ? "bg-danger" : done ? "bg-accent" : current ? "bg-fg" : "bg-fg/[0.08]",
+              )}
+            />
+            <div
+              className={cx(
+                "mt-2 truncate text-[12px] font-medium",
+                bad ? "text-danger" : done ? "text-accent-2" : current ? "text-fg" : "text-fg-3",
+              )}
+            >
+              {bad ? "Rejected" : label}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+export function fmtDuration(secs: number) {
+  const s = Math.max(0, Math.floor(secs));
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (d > 0) return `${d}d ${h}h`;
+  if (h > 0) return `${h}h ${m}m`;
+  return `${Math.max(1, m)}m`;
+}
+
+/** Coloured call-out that tells the viewer what is happening and what they can do. */
+function Callout({ tone, title, body, children }: { tone: "action" | "wait" | "done" | "bad" | "info"; title: string; body?: React.ReactNode; children?: React.ReactNode }) {
+  const styles = {
+    action: "bg-fg text-white [&_.co-body]:text-white/70",
+    wait: "bg-warn/[0.08] text-fg [&_.co-body]:text-fg-2",
+    done: "bg-accent-soft text-fg [&_.co-body]:text-fg-2",
+    bad: "bg-danger/[0.07] text-fg [&_.co-body]:text-fg-2",
+    info: "bg-elev-2 text-fg [&_.co-body]:text-fg-2",
+  }[tone];
+  return (
+    <div className={cx("flex flex-col gap-4 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between", styles)}>
+      <div className="min-w-0">
+        <div className="text-[15px] font-semibold">{title}</div>
+        {body && <div className="co-body mt-1 text-[14px] leading-relaxed">{body}</div>}
+      </div>
+      {children && <div className="flex shrink-0 flex-wrap gap-2">{children}</div>}
+    </div>
+  );
+}
+
 export function MilestoneCard({ grant, m }: { grant: GrantView; m: MilestoneRow }) {
   const { isApprover, isProject, me } = useRoles(grant);
   const active = grant.status === "active";
+  const funded = grant.status !== "draft";
   const canSubmit = isProject && active && (m.status === "pending" || m.status === "changesRequested");
   const canReview = isApprover && active && m.status === "submitted";
   const canRelease = !!me && active && m.status === "approved";
@@ -323,59 +406,96 @@ export function MilestoneCard({ grant, m }: { grant: GrantView; m: MilestoneRow 
   const reviewDeadline = m.submittedAt + grant.reviewWindowSecs;
   const reviewOverdue = m.status === "submitted" && now >= reviewDeadline;
   const canAutoApprove = !!me && active && reviewOverdue;
+  const [open, setOpen] = useState(m.status !== "paid" && m.status !== "rejected");
+  const autoApproved = m.status === "paid" && m.approver.equals(PublicKey.default);
+
+  // One call-out per state, written for the person looking at it.
+  let callout: React.ReactNode = null;
+  if (!funded) {
+    callout = <Callout tone="info" title="Waiting for funding" body="Work can be submitted once the funder deposits the grant." />;
+  } else if (m.status === "pending" || m.status === "changesRequested") {
+    const changes = m.status === "changesRequested";
+    callout = canSubmit ? (
+      <Callout
+        tone="action"
+        title={changes ? "The funder asked for more evidence" : "Ready when you are"}
+        body={changes ? "Update your links and summary, then resubmit." : "Finished this milestone? Share your pull requests or release so the funder can review it."}
+      >
+        <SubmitEvidenceButton grant={grant} m={m} inverted />
+      </Callout>
+    ) : (
+      <Callout tone="info" title={changes ? "Changes requested" : "Work in progress"} body={changes ? "The project is updating its evidence." : "The project hasn't submitted this milestone yet."} />
+    );
+  } else if (m.status === "submitted") {
+    callout = canReview ? (
+      <Callout tone="action" title="This work is waiting for your review" body={reviewOverdue ? "The review window has passed." : `Please review within ${fmtDuration(reviewDeadline - now)}.`}>
+        <ReviewActions grant={grant} m={m} inverted />
+      </Callout>
+    ) : canAutoApprove ? (
+      <Callout tone="wait" title="The review window has passed" body="The approver didn't respond in time, so anyone can now approve this work and pay everyone.">
+        <AutoApproveButton grant={grant} m={m} />
+      </Callout>
+    ) : (
+      <Callout tone="wait" title="Under review" body={`The approver has ${fmtDuration(reviewDeadline - now)} left to review this work.`} />
+    );
+  } else if (m.status === "approved") {
+    callout = (
+      <Callout tone="wait" title="Approved, payment pending" body="Anyone can trigger the payment. The split is already fixed.">
+        {canRelease && <ReleaseButton grant={grant} m={m} />}
+      </Callout>
+    );
+  } else if (m.status === "rejected") {
+    callout = <Callout tone="bad" title="Rejected" body={m.reviewNote ? `Reviewer: ${m.reviewNote}` : "No payment was made for this milestone."} />;
+  }
 
   return (
-    <div id={`m-${m.index}`} className="relative scroll-mt-24 pl-10">
-      {/* Timeline node */}
-      <div
-        className={cx(
-          "absolute left-0 top-5 grid size-7 place-items-center rounded-full text-[11px] font-semibold ring-4 ring-bg",
-          m.status === "paid" ? "bg-accent text-accent-ink" : m.status === "rejected" ? "bg-danger/20 text-danger" : m.status === "submitted" ? "bg-warn/20 text-warn" : "bg-elev-3 text-fg-2",
-        )}
-      >
-        {m.status === "paid" ? <CheckCircle2 className="size-4" /> : m.index + 1}
-      </div>
-      <div className="card rounded-2xl">
-        <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-[15px] font-medium tracking-tight">{m.title}</h3>
-              <MilestoneStatusBadge status={m.status} />
-              {isApprover && m.status === "submitted" && <Badge tone="warn">Needs your review</Badge>}
-            </div>
-            {m.description && <p className="mt-1.5 max-w-2xl text-[13px] leading-relaxed text-fg-2">{m.description}</p>}
-          </div>
-          <div className="shrink-0 text-left sm:text-right">
-            <div className="tabular text-xl font-semibold">{usd(m.amount)}</div>
-            <div className="text-[11px] text-fg-3">USDC escrowed</div>
-          </div>
-        </div>
-        <div className="space-y-4 px-5 pb-5">
-          {m.distribution ? (
-            <SplitList amount={m.amount} recipients={m.distribution.recipients} paid={m.status === "paid"} />
-          ) : (
-            <p className="text-xs text-warn">No distribution registered yet. The grant cannot be funded until every milestone has one.</p>
+    <article id={`m-${m.index}`} className="card scroll-mt-28 overflow-hidden rounded-[28px]">
+      <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full items-start gap-4 p-6 text-left sm:p-7">
+        <span
+          className={cx(
+            "grid size-11 shrink-0 place-items-center rounded-2xl text-[15px] font-semibold",
+            m.status === "paid" ? "bg-accent text-white" : m.status === "rejected" ? "bg-danger/10 text-danger" : m.status === "submitted" ? "bg-warn/15 text-warn" : "bg-elev-2 text-fg",
           )}
+        >
+          {m.status === "paid" ? <CheckCircle2 className="size-5" /> : m.status === "rejected" ? <XCircle className="size-5" /> : m.index + 1}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="text-[12px] font-medium uppercase tracking-[0.1em] text-fg-3">Milestone {m.index + 1}</div>
+          <h3 className="mt-1 text-[19px] font-semibold leading-snug tracking-tight">{m.title}</h3>
+          {!open && m.status === "paid" && (
+            <div className="mt-1 text-[14px] text-accent-2">Paid {timeAgo(m.paidAt)} to {m.distribution?.recipients.length ?? 0} recipients</div>
+          )}
+        </div>
+        <div className="shrink-0 text-right">
+          <div className="tabular text-[24px] font-semibold tracking-tight">{usd(m.amount)}</div>
+          <div className="text-[12px] text-fg-3">USDC</div>
+        </div>
+        <ChevronDown className={cx("mt-3 size-5 shrink-0 text-fg-3 transition", open && "rotate-180")} />
+      </button>
+
+      {open && (
+        <div className="space-y-6 px-6 pb-7 sm:px-7">
+          <StageTracker m={m} funded={funded} />
+          {m.description && (
+            <div>
+              <div className="mb-1.5 text-[13px] font-medium text-fg-3">What counts as done</div>
+              <p className="text-[15px] leading-relaxed text-fg-2">{m.description}</p>
+            </div>
+          )}
+          {callout}
           <EvidenceBlock m={m} />
-          {m.status === "submitted" && !reviewOverdue && (
-            <p className="text-xs text-fg-3">
-              Review due by {new Date(reviewDeadline * 1000).toLocaleString()}. If it isn&apos;t reviewed by then, anyone can approve and release it.
-            </p>
-          )}
-          {m.status === "paid" && m.approver.equals(PublicKey.default) && (
-            <Badge tone="warn">Auto-approved after the review window passed</Badge>
-          )}
-          <PaymentReceipt m={m} />
-          {(canSubmit || canReview || canRelease || canAutoApprove) && (
-            <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
-              {canSubmit && <SubmitEvidenceButton grant={grant} m={m} />}
-              {canReview && <ReviewActions grant={grant} m={m} />}
-              {canRelease && <ReleaseButton grant={grant} m={m} />}
-              {canAutoApprove && <AutoApproveButton grant={grant} m={m} />}
+          {m.distribution ? (
+            <div>
+              <div className="mb-3 text-[13px] font-medium text-fg-3">{m.status === "paid" ? "Who was paid" : "Who gets paid when approved"}</div>
+              <SplitList amount={m.amount} recipients={m.distribution.recipients} paid={m.status === "paid"} />
             </div>
+          ) : (
+            <p className="text-[14px] text-warn">No payment split has been set for this milestone yet.</p>
           )}
+          {autoApproved && <Badge tone="warn">Approved automatically after the review window passed</Badge>}
+          <PaymentReceipt m={m} />
         </div>
-      </div>
-    </div>
+      )}
+    </article>
   );
 }

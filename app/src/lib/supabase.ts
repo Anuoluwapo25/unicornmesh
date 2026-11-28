@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 /**
- * Optional off-chain metadata store. GrantMesh works fully without it: every
+ * Optional off-chain metadata store. UnicornMesh works fully without it: every
  * financial fact is read from Solana. Supabase only adds richer metadata
  * (full evidence documents, activity search). It is never the authority for
  * balances, approvals or payments.

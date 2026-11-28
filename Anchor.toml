@@ -7,14 +7,14 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-grantmesh = "AcMjJHQC6GKcKZduwBeCpzMw2xniJkDymshhgrDDEwgx"
+unicornmesh = "AcMjJHQC6GKcKZduwBeCpzMw2xniJkDymshhgrDDEwgx"
 
 [provider]
 cluster = "localnet"
 wallet = "~/.config/solana/id.json"
 
 [programs.devnet]
-grantmesh = "AcMjJHQC6GKcKZduwBeCpzMw2xniJkDymshhgrDDEwgx"
+unicornmesh = "AcMjJHQC6GKcKZduwBeCpzMw2xniJkDymshhgrDDEwgx"
 
 [scripts]
 test = "yarn run test:only"

@@ -1,16 +1,16 @@
-# GrantMesh architecture
+# UnicornMesh architecture
 
-GrantMesh is a Solana program plus a web app for funding open-source work through milestone grants. When a milestone is approved, the program pays the funded project and the upstream dependencies it registered, using percentages committed before any money moved.
+UnicornMesh is a Solana program plus a web app for funding open-source work through milestone grants. When a milestone is approved, the program pays the funded project and the upstream dependencies it registered, using percentages committed before any money moved.
 
 ```
             ┌───────────────────────── Next.js app (app/) ─────────────────────────┐
  Wallet ───▶│ Dashboard · Create grant · Grant detail · Review · My funding · Network│
             └──────────────┬───────────────────────────────┬────────────────────────┘
-                           │ @grantmesh/sdk (sdk/)         │ optional metadata
+                           │ @unicornmesh/sdk (sdk/)         │ optional metadata
                            ▼                               ▼
               ┌────────────────────────────┐      ┌─────────────────┐
-              │ GrantMesh Anchor program    │      │ Supabase         │
-              │ (programs/grantmesh)        │      │ evidence docs,   │
+              │ UnicornMesh Anchor program    │      │ Supabase         │
+              │ (programs/unicornmesh)        │      │ evidence docs,   │
               │  source of truth for money, │      │ activity index   │
               │  approvals, recipients      │      │ (never authority)│
               └──────────────┬─────────────┘      └─────────────────┘
@@ -94,7 +94,7 @@ Example: 400 USDC at 6,000 / 2,500 / 1,500 bps gives 240 / 100 / 60 USDC.
 
 | Component | Role | Authority? |
 |---|---|---|
-| `sdk/` (`@grantmesh/sdk`) | PDAs, instruction builders, transaction packing, fetchers, split maths | No. Builds transactions; the program enforces everything. |
+| `sdk/` (`@unicornmesh/sdk`) | PDAs, instruction builders, transaction packing, fetchers, split maths | No. Builds transactions; the program enforces everything. |
 | `app/` (Next.js 16, Tailwind 4, wallet-adapter) | UI. Reads every account with `getProgramAccounts` and signs with the user's wallet. | No |
 | Supabase (`supabase/schema.sql`) | Optional: full evidence documents (checked against the on-chain hash) and an activity index | **No.** The app runs fully without it. |
 | `/api/faucet` | Devnet test-USDC faucet. The mint authority key exists only in the server environment. | Only for the test token |
@@ -108,6 +108,6 @@ The SDK packs instructions into as few transactions as fit under Solana's 1,232-
 - **Up to 8 recipients per milestone and 16 milestones per grant**, chosen to stay inside transaction account and compute limits.
 - **Recipients are frozen after funding.** If a maintainer loses their key, that share can't be redirected. This is deliberate: there is no admin override.
 - **Fetching uses `getProgramAccounts`.** That's fine at hackathon scale. A production deployment should index into Supabase or a Geyser plugin.
-- **SPL Token only** (not Token-2022), as the brief recommends. Devnet demos use a GrantMesh test-USDC mint; Circle's devnet USDC works by setting `NEXT_PUBLIC_USDC_MINT`.
+- **SPL Token only** (not Token-2022), as the brief recommends. Devnet demos use a UnicornMesh test-USDC mint; Circle's devnet USDC works by setting `NEXT_PUBLIC_USDC_MINT`.
 - **No automatic GitHub verification.** Evidence is links plus a hash, reviewed by a human.
 - **No AI assistant.** The optional AI grant assistant from the brief is not implemented. If it is added, it must stay advisory: it can't sign, approve or change splits.

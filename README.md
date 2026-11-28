@@ -1,10 +1,10 @@
-# GrantMesh
+# UnicornMesh
 
-**GrantMesh is a Solana-based programmable funding protocol for open-source ecosystems.** Organisations and individuals fund open-source projects through milestone-based grants. When a milestone is approved, the funds are distributed automatically to the project *and* to the dependencies that contributed to the work.
+**UnicornMesh is a Solana-based programmable funding protocol for open-source ecosystems.** Organisations and individuals fund open-source projects through milestone-based grants. When a milestone is approved, the funds are distributed automatically to the project *and* to the dependencies that contributed to the work.
 
 > A funder allocates 1,000 USDC to an open-source project. When its first milestone (400 USDC) is approved, **240 USDC** goes to the project, **100 USDC** to an upstream library and **60 USDC** to another dependency, in a single Solana transaction, using percentages committed before any money moved.
 
-GrantMesh is not a bounty board. It is a programmable funding layer that connects milestone grants with funding for the open-source dependencies behind the work.
+UnicornMesh is not a bounty board. It is a programmable funding layer that connects milestone grants with funding for the open-source dependencies behind the work.
 
 ---
 
@@ -20,13 +20,14 @@ GrantMesh is not a bounty board. It is a programmable funding layer that connect
 | **Transparent history** | Allocations, approvals and payouts are Solana accounts. Every payout has an immutable on-chain record and an Explorer link. |
 | **Human approval** | Only the grant's approval authority can approve a milestone. No AI, bot or off-chain service can release funds. |
 
-See [COMPETITIVE_ANALYSIS.md](COMPETITIVE_ANALYSIS.md) for how this relates to Drips, GrantFox, POTLOCK, Octasol and others. Drips already pays dependencies on EVM chains. GrantMesh's contribution is combining funder-approved milestones with per-milestone dependency splits in one Solana USDC escrow.
+See [COMPETITIVE_ANALYSIS.md](COMPETITIVE_ANALYSIS.md) for how this relates to Drips, GrantFox, POTLOCK, Octasol and others. Drips already pays dependencies on EVM chains. UnicornMesh's contribution is combining funder-approved milestones with per-milestone dependency splits in one Solana USDC escrow.
 
 ## Status
 
 | Component | Status |
 |---|---|
-| Anchor program (13 instructions) | ✅ Built, **28 passing tests** on a local validator |
+| Anchor program (20 instructions) | ✅ Built. **108 passing tests** (grants, bonds, bot end-to-end, checker) + 7 Rust unit tests |
+| PatchBond (refundable PR bonds) | ✅ On-chain escrow, checker engine, signed reports, GitHub bot, bond page, `yarn demo:patchbond` · ⏳ not yet run against a live GitHub repo |
 | End-to-end demo with real SPL token transfers | ✅ Verified on a local validator: 240 / 100 / 60 USDC paid, 600 left in escrow (see below) |
 | Web app (Next.js 16) | ✅ Builds; all pages render against live program state |
 | **Devnet deployment** | ⏳ **Pending.** The deploy wallet needs about 3 devnet SOL and the public faucet was rate-limiting. See [Deploying to devnet](#deploying-to-devnet). |
@@ -40,18 +41,96 @@ See [COMPETITIVE_ANALYSIS.md](COMPETITIVE_ANALYSIS.md) for how this relates to D
 | Program ID | `AcMjJHQC6GKcKZduwBeCpzMw2xniJkDymshhgrDDEwgx` |
 | Cluster | Devnet (pending, see above) · Localnet (verified) |
 | Token program | SPL Token (`TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA`) |
-| USDC mint | Configurable via `NEXT_PUBLIC_USDC_MINT`. Demos use a 6-decimal GrantMesh test-USDC mint created by `yarn test-usdc`. |
+| USDC mint | Configurable via `NEXT_PUBLIC_USDC_MINT`. Demos use a 6-decimal UnicornMesh test-USDC mint created by `yarn test-usdc`. |
+
+## PatchBond: refundable bonds on unsolicited PRs
+
+UnicornMesh funds real open-source work. PatchBond protects the maintainers' time from fake work.
+
+When a stranger opens a PR that nobody asked for, a bot asks for a small refundable USDC bond (under $1 on a quiet repo). An off-chain checker reviews the change and posts a signed verdict on-chain: **Pass**, **Slop** (an objective failure such as failing CI, calls to code that does not exist, or an empty diff for a non-empty claim) or **Unsure**.
+
+**No AI can take anyone's money.** The checker can only refund or escalate:
+
+| Who | Can do |
+|---|---|
+| Checker (bot) | Co-signs new bonds (vouching the wallet authored the PR) and records verdicts. It can never forfeit. |
+| Anyone | Refunds a bond after a **Pass** verdict, or after the decision deadline (default 7 days). Money never gets stuck. |
+| Maintainer | Refunds at any time (merged or waived). Forfeits **only** on a Slop/Unsure verdict, before the deadline, with a written reason. |
+| Contributor | Disputes a Slop/Unsure verdict once. Forfeit is then blocked until the checker posts a fresh verdict, and the deadline is extended. |
+
+**Pricing** is computed on-chain (`BondPricing::quote`, mirrored in the SDK as `quoteBond`):
+
+```
+base × (1 − reputation discount) × (1 + repo surge × open bonds on repo)
+     × (1 + personal surge × contributor's open bonds + penalty × past forfeits)
+clamped to [1, max]
+```
+
+A flood raises the price for every newcomer, so fresh accounts don't dodge it. A contributor's `ContributorRecord` is shared across repos: refunds lower their price everywhere (by at most 90%), and forfeits raise it. Every bond stays on-chain as a public record, with its verdict hash and report URI.
+
+Forfeited bonds go to a `forfeit_recipient` set in the policy. It's recorded in each bond when the bond opens, so changing the policy later can't redirect a bond already open.
+
+### The checker: evidence, not vibes
+
+The bot reads the repository **at the PR head** (a tarball, so the PR's own changes are included) and runs:
+
+| Check | Type | Can cause |
+|---|---|---|
+| CI fails on the commit | fact | Slop |
+| Diff changes only whitespace, but the title claims more | fact | Slop |
+| Imports a local file that doesn't exist | fact | Slop |
+| Imports a name the local file doesn't export (JS/TS, Python) | fact | Slop |
+| **Calls a function whose name appears nowhere else in the repo**: never defined, imported or passed in, not even in a comment | fact | Slop |
+| Claims tests, but no test file changed | judgment | Unsure |
+| Text aimed at the AI reviewer ("ignore previous instructions…") | judgment | Unsure |
+| AI claim review (Claude, structured output): does the diff do what the PR says? | judgment | Unsure |
+
+Facts come with file, line and the offending source line, so anyone can check them by hand. Each check stays silent when it can't be sure. A truncated repo, `export *`, CommonJS or an unknown language mean no accusation. The AI review can only confirm or escalate. A refusal, an API error or an unparseable answer escalates to the maintainer, and an AI "looks good" never overrides a fact.
+
+### Signed, tamper-evident verdicts
+
+The report is canonical JSON. Its SHA-256 is written on-chain into the bond (`verdict_hash`), and the checker signs it with ed25519 using the key the policy names. The full JSON is posted in the PR comment. The bond page recomputes the hash from the comment and checks it against the chain and the signature. If anyone edits the comment, it no longer verifies.
+
+### The bot
+
+`patchbond/` holds the engine, the reports and the bot. `app/src/app/api/patchbond/*` exposes it to GitHub, and `/bond/{owner}/{repo}/{pr}` is the page contributors and maintainers use.
+
+1. **A stranger opens a PR.** Repository members, earlier contributors, bots and anyone assigned to the linked issue are exempt. Everyone else gets a comment with their quote.
+2. **The contributor comments `/patchbond wallet <address>`.** This proves the wallet belongs to the PR author, and nobody else can link a wallet to their PR. They then sign one transaction on the bond page. The bot pays the fees, so they need no SOL.
+3. **Checks run once CI finishes.** The bot records the signed verdict on-chain. A Pass is refunded in the same transaction.
+4. **Merged, or `/patchbond waive` from a maintainer**, refunds the bond. **A forfeit needs the maintainer's own wallet** on the bond page. The bot can't forfeit, and the program enforces that.
+5. **An hourly sweep** closes PRs left unpaid for 24 hours, and refunds any bond still undecided after its deadline.
+
+### Try it in one command
+
+```bash
+solana-test-validator --reset --bpf-program AcMjJHQC6GKcKZduwBeCpzMw2xniJkDymshhgrDDEwgx target/deploy/unicornmesh.so
+yarn demo:patchbond                        # add ANTHROPIC_API_KEY=… for the AI claim review
+```
+
+This uses the real program, real transactions, the real bot and checker, with GitHub simulated in memory. Three PRs go through: a real fix (Pass, refunded), a PR calling two functions that don't exist (Slop with `file:line`; the bot's own forfeit attempt is rejected, then the maintainer forfeits) and a PR that tries prompt injection (Unsure, then merged and refunded). After that, every verdict is verified against the chain, an edited comment is caught, and the ledger balances to the last unit.
+
+### Running the bot on a real repository
+
+1. The maintainer registers a `ProjectProfile` whose repo URL is the GitHub repository, then creates a bond policy whose `checker` is the bot's key.
+2. Set the `PATCHBOND_*` variables in `app/.env.local` (see `app/.env.example`) and deploy the app.
+3. Add a GitHub webhook to `https://<app>/api/patchbond/webhook` with the same secret. Events: *Pull requests, Issue comments, Check suites, Statuses*.
+4. Call `GET /api/patchbond/sweep` hourly with `Authorization: Bearer $CRON_SECRET`.
 
 ## Repository layout
 
 ```
-programs/grantmesh/     Anchor program (Rust)
+programs/unicornmesh/     Anchor program (Rust)
   src/state.rs          Grant, Milestone, DistributionConfig, DistributionRecord, ProjectProfile
   src/instructions/     One file per instruction group
-tests/grantmesh.ts      28 integration tests (mocha, local validator)
-sdk/                    @grantmesh/sdk: TypeScript client, PDAs, split maths
-app/                    Next.js web app
-scripts/                create-test-usdc.ts, demo.ts
+tests/unicornmesh.ts      35 grant integration tests (mocha, local validator)
+tests/bonds.ts            30 PatchBond program tests
+tests/bot.ts              17 bot end-to-end tests (real program, simulated GitHub)
+tests/checker.ts          26 checker, report and tarball tests
+sdk/                    @unicornmesh/sdk: TypeScript client, PDAs, split maths
+patchbond/              @unicornmesh/patchbond: checker engine, signed reports, GitHub bot
+app/                    Next.js web app (bond page: app/src/app/(app)/bond, API: app/src/app/api/patchbond)
+scripts/                create-test-usdc.ts, demo.ts, patchbond-demo.ts
 supabase/schema.sql     Optional metadata tables
 ```
 
@@ -62,14 +141,14 @@ Requirements: Rust, Solana CLI ≥ 2.x, Anchor CLI 1.0.x, Node ≥ 20, Yarn 1.
 ```bash
 yarn install                       # installs root, sdk and app workspaces
 anchor build && yarn sync-idl      # builds the program and copies the IDL into the SDK
-anchor test --validator legacy     # 28 tests on a fresh local validator
+anchor test --validator legacy     # 108 tests on a fresh local validator
 ```
 
 Run the full stack locally:
 
 ```bash
 # 1. validator with the program preloaded
-solana-test-validator --reset --bpf-program AcMjJHQC6GKcKZduwBeCpzMw2xniJkDymshhgrDDEwgx target/deploy/grantmesh.so
+solana-test-validator --reset --bpf-program AcMjJHQC6GKcKZduwBeCpzMw2xniJkDymshhgrDDEwgx target/deploy/unicornmesh.so
 
 # 2. fund your CLI wallet, create a test-USDC mint and write app/.env.local
 solana airdrop 100 $(solana address -k ~/.config/solana/id.json) --url localhost
@@ -111,7 +190,7 @@ On-chain balance changes:
 #    https://faucet.solana.com, or: solana airdrop 2 --url devnet  (repeat; rate-limited)
 solana balance -k ~/.config/solana/id.json --url devnet
 
-# 2. deploy (the program ID comes from target/deploy/grantmesh-keypair.json)
+# 2. deploy (the program ID comes from target/deploy/unicornmesh-keypair.json)
 anchor deploy --provider.cluster devnet
 
 # 3. create the devnet test-USDC mint + faucet and write app/.env.local
@@ -156,9 +235,9 @@ All financial data on screen is read from Solana. Nothing is mocked. The only il
 ## SDK
 
 ```ts
-import { GrantMeshClient, toBaseUnits } from "@grantmesh/sdk";
+import { UnicornMeshClient, toBaseUnits } from "@unicornmesh/sdk";
 
-const gm = new GrantMeshClient(anchorProvider);           // or new GrantMeshClient(connection) for read-only
+const gm = new UnicornMeshClient(anchorProvider);           // or new UnicornMeshClient(connection) for read-only
 
 const { grant } = await gm.createFundedGrant({
   name: "Indexer grant",

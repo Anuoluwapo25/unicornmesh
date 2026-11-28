@@ -8,6 +8,7 @@ import {
 import {
   ComputeBudgetProgram,
   Connection,
+  Keypair,
   PublicKey,
   SystemProgram,
   Transaction,
@@ -15,9 +16,13 @@ import {
 } from "@solana/web3.js";
 import BN from "bn.js";
 
-import idlJson from "./idl/grantmesh.json";
-import type { Grantmesh } from "./idl/grantmesh";
+import idlJson from "./idl/unicornmesh.json";
+import type { Unicornmesh } from "./idl/unicornmesh";
 import {
+  findBond,
+  findBondPolicy,
+  findBondVault,
+  findContributor,
   findDistribution,
   findGrant,
   findMilestone,
@@ -35,10 +40,15 @@ import {
   type ProjectView,
   type RecipientInput,
   type RecordView,
+  verdictArg,
+  type BondPolicyView,
+  type BondView,
+  type ContributorView,
+  type Verdict,
 } from "./types";
-import type { Role } from "./math";
+import { quoteBond, type BondPricingInput, type Role } from "./math";
 
-export const IDL = idlJson as unknown as Grantmesh;
+export const IDL = idlJson as unknown as Unicornmesh;
 export const DEFAULT_PROGRAM_ID = new PublicKey((idlJson as { address: string }).address);
 const MAX_TX_BYTES = 1232;
 
@@ -60,8 +70,8 @@ function readonlyProvider(connection: Connection): AnchorProvider {
   return new AnchorProvider(connection, wallet as any, { commitment: "confirmed" });
 }
 
-export class GrantMeshClient {
-  readonly program: Program<Grantmesh>;
+export class UnicornMeshClient {
+  readonly program: Program<Unicornmesh>;
   readonly provider: AnchorProvider;
 
   constructor(providerOrConnection: AnchorProvider | Connection, programId?: PublicKey) {
@@ -70,7 +80,7 @@ export class GrantMeshClient {
         ? readonlyProvider(providerOrConnection)
         : providerOrConnection;
     const idl = { ...(idlJson as Idl), address: (programId ?? DEFAULT_PROGRAM_ID).toBase58() };
-    this.program = new Program(idl as unknown as Grantmesh, this.provider);
+    this.program = new Program(idl as unknown as Unicornmesh, this.provider);
   }
 
   get programId() {
@@ -90,6 +100,10 @@ export class GrantMeshClient {
   distributionPda = (milestone: PublicKey) => findDistribution(this.programId, milestone);
   recordPda = (milestone: PublicKey) => findRecord(this.programId, milestone);
   projectPda = (owner: PublicKey) => findProject(this.programId, owner);
+  bondPolicyPda = (maintainer: PublicKey) => findBondPolicy(this.programId, this.projectPda(maintainer));
+  bondVaultPda = (policy: PublicKey) => findBondVault(this.programId, policy);
+  bondPda = (policy: PublicKey, prNumber: number | bigint) => findBond(this.programId, policy, prNumber);
+  contributorPda = (wallet: PublicKey) => findContributor(this.programId, wallet);
 
   // ───────────────────── Instruction builders ─────────────────────
 
@@ -270,6 +284,153 @@ export class GrantMeshClient {
       .instruction();
   }
 
+  // ───────────────────── PatchBond builders ─────────────────────
+
+  private policyArgs(p: BondPolicyInput) {
+    const pr = p.pricing;
+    return {
+      checker: p.checker,
+      forfeitRecipient: p.forfeitRecipient,
+      pricing: {
+        baseAmount: bn(pr.baseAmount),
+        maxAmount: bn(pr.maxAmount),
+        repoSurgeBps: pr.repoSurgeBps,
+        personalSurgeBps: pr.personalSurgeBps,
+        forfeitPenaltyBps: pr.forfeitPenaltyBps,
+        reputationDiscountBps: pr.reputationDiscountBps,
+        maxDiscountBps: pr.maxDiscountBps,
+      },
+      decisionWindowSecs: p.decisionWindowSecs != null ? bn(p.decisionWindowSecs) : null,
+      active: p.active ?? true,
+    };
+  }
+
+  /** Maintainer (this wallet, which must own a ProjectProfile) creates the repo's bond policy. */
+  async createBondPolicyIx(p: BondPolicyInput & { mint: PublicKey }) {
+    const project = this.projectPda(this.wallet);
+    const policy = findBondPolicy(this.programId, project);
+    const ix = await this.program.methods
+      .createBondPolicy(this.policyArgs(p))
+      .accountsPartial({
+        maintainer: this.wallet,
+        project,
+        policy,
+        mint: p.mint,
+        vault: this.bondVaultPda(policy),
+        tokenProgram: TOKEN_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
+      })
+      .instruction();
+    return { ix, policy };
+  }
+
+  async updateBondPolicyIx(policy: PublicKey, p: BondPolicyInput) {
+    return this.program.methods
+      .updateBondPolicy(this.policyArgs(p))
+      .accountsPartial({ maintainer: this.wallet, policy })
+      .instruction();
+  }
+
+  /** Current required bond for `contributor` on `policy`, computed exactly as on-chain. */
+  async quoteBond(policy: PublicKey, contributor: PublicKey): Promise<bigint> {
+    const p = await this.fetchBondPolicy(policy);
+    if (!p) throw new Error("Bond policy not found");
+    const c = await this.fetchContributor(contributor);
+    return quoteBond(p.pricing, p.openBonds, c ?? undefined);
+  }
+
+  /**
+   * Opens a bond. Needs signatures from `contributor` (pays the bond) and the
+   * policy's checker (vouches the wallet authored the PR). This wallet pays rent.
+   */
+  async openBondIx(p: {
+    policy: PublicKey;
+    contributor: PublicKey;
+    checker: PublicKey;
+    prNumber: number | bigint;
+    prUrl: string;
+    /** 40-char hex commit SHA. */
+    headSha: string;
+    maxPrice: bigint;
+    /** Skip the client-side duplicate check (tests use this to hit the on-chain guard). */
+    skipExistingCheck?: boolean;
+  }) {
+    const pol = await this.program.account.bondPolicy.fetch(p.policy);
+    if (!/^[0-9a-f]{40}$/i.test(p.headSha)) throw new Error("headSha must be a 40-char hex commit SHA");
+    const bond = this.bondPda(p.policy, p.prNumber);
+    // The program also rejects this (the bond PDA can only be created once),
+    // but with an opaque system-program error.
+    if (!p.skipExistingCheck && (await this.connection.getAccountInfo(bond, "confirmed"))) {
+      throw new Error(`PR #${p.prNumber} already has a bond`);
+    }
+    const ix = await this.program.methods
+      .openBond({
+        prNumber: bn(p.prNumber),
+        prUrl: p.prUrl,
+        headSha: Array.from(Buffer.from(p.headSha, "hex")),
+        maxPrice: bn(p.maxPrice),
+      })
+      .accountsPartial({
+        payer: this.wallet,
+        contributor: p.contributor,
+        checker: p.checker,
+        policy: p.policy,
+        mint: pol.mint,
+        vault: pol.vault,
+        contributorToken: getAssociatedTokenAddressSync(pol.mint, p.contributor, true),
+        contributorRecord: this.contributorPda(p.contributor),
+        bond,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
+      })
+      .instruction();
+    return { ix, bond };
+  }
+
+  /** Checker (this wallet) posts its signed verdict. Moves no money. */
+  async recordVerdictIx(bond: PublicKey, verdict: Exclude<Verdict, "none">, reportHash: Uint8Array, reportUri: string) {
+    const b = await this.program.account.bond.fetch(bond);
+    return this.program.methods
+      .recordVerdict(verdictArg(verdict), Array.from(reportHash), reportUri)
+      .accountsPartial({ checker: this.wallet, policy: b.policy, bond })
+      .instruction();
+  }
+
+  /** Contributor (this wallet) disputes a Slop or Unsure verdict, once. */
+  async disputeVerdictIx(bond: PublicKey) {
+    const b = await this.program.account.bond.fetch(bond);
+    return this.program.methods
+      .disputeVerdict()
+      .accountsPartial({ contributor: this.wallet, bond, policy: b.policy })
+      .instruction();
+  }
+
+  private async settleIxs(kind: "refund" | "forfeit", bond: PublicKey, note: string) {
+    const b = await this.program.account.bond.fetch(bond);
+    const pol = await this.program.account.bondPolicy.fetch(b.policy);
+    const owner = kind === "refund" ? b.contributor : b.forfeitRecipient;
+    const destination = getAssociatedTokenAddressSync(pol.mint, owner, true);
+    const pre = createAssociatedTokenAccountIdempotentInstruction(this.wallet, destination, owner, pol.mint);
+    const accounts = {
+      caller: this.wallet,
+      policy: b.policy,
+      bond,
+      contributorRecord: this.contributorPda(b.contributor),
+      mint: pol.mint,
+      vault: pol.vault,
+      destination,
+      tokenProgram: TOKEN_PROGRAM_ID,
+    };
+    const m = this.program.methods;
+    const ix = await (kind === "refund" ? m.refundBond(note) : m.forfeitBond(note)).accountsPartial(accounts).instruction();
+    return [pre, ix];
+  }
+
+  /** Maintainer: any time. Anyone: after a Pass verdict or after the deadline. */
+  refundBondIxs = (bond: PublicKey, note = "") => this.settleIxs("refund", bond, note);
+  /** Maintainer only, on a Slop/Unsure verdict, before the deadline, with a reason. */
+  forfeitBondIxs = (bond: PublicKey, reason: string) => this.settleIxs("forfeit", bond, reason);
+
   // ───────────────────── Sending ─────────────────────
 
   /** Greedily packs instructions into as few transactions as fit under the size limit. */
@@ -309,6 +470,12 @@ export class GrantMeshClient {
   async send(ixs: TransactionInstruction[]): Promise<string[]> {
     const txs = await this.pack(ixs);
     return this.provider.sendAll(txs.map((tx) => ({ tx })), { commitment: "confirmed" });
+  }
+
+  /** Sends one transaction that needs extra signers besides this wallet (e.g. open_bond). */
+  async sendWith(ixs: TransactionInstruction[], signers: Keypair[]): Promise<string> {
+    const tx = new Transaction().add(...ixs);
+    return this.provider.sendAndConfirm(tx, signers, { commitment: "confirmed" });
   }
 
   // ───────────────────── High-level flows ─────────────────────
@@ -398,6 +565,35 @@ export class GrantMeshClient {
     const address = this.projectPda(owner);
     const a = await this.program.account.projectProfile.fetchNullable(address);
     return a ? toProject(address, a) : null;
+  }
+
+  // ───────────────────── PatchBond fetching ─────────────────────
+
+  async fetchBondPolicy(address: PublicKey): Promise<BondPolicyView | null> {
+    const a = await this.program.account.bondPolicy.fetchNullable(address);
+    return a ? toBondPolicy(address, a) : null;
+  }
+
+  async fetchBondPolicies(): Promise<BondPolicyView[]> {
+    const all = await this.program.account.bondPolicy.all();
+    return all.map((a) => toBondPolicy(a.publicKey, a.account)).sort((a, b) => b.createdAt - a.createdAt);
+  }
+
+  async fetchBond(address: PublicKey): Promise<BondView | null> {
+    const a = await this.program.account.bond.fetchNullable(address);
+    return a ? toBond(address, a) : null;
+  }
+
+  /** Bonds for one policy (newest first), or every bond. */
+  async fetchBonds(policy?: PublicKey): Promise<BondView[]> {
+    const all = await this.program.account.bond.all(policy ? this.grantFilter(policy) : []);
+    return all.map((a) => toBond(a.publicKey, a.account)).sort((a, b) => b.openedAt - a.openedAt);
+  }
+
+  async fetchContributor(wallet: PublicKey): Promise<ContributorView | null> {
+    const address = this.contributorPda(wallet);
+    const a = await this.program.account.contributorRecord.fetchNullable(address);
+    return a ? toContributor(address, a) : null;
   }
 }
 
@@ -503,6 +699,91 @@ function toProject(address: PublicKey, a: any): ProjectView {
     fundingGoal: big(a.fundingGoal),
     createdAt: num(a.createdAt),
     updatedAt: num(a.updatedAt),
+  };
+}
+
+export interface BondPolicyInput {
+  checker: PublicKey;
+  forfeitRecipient: PublicKey;
+  pricing: BondPricingInput;
+  /** Default: 7 days. */
+  decisionWindowSecs?: number | null;
+  active?: boolean;
+}
+
+function toBondPolicy(address: PublicKey, a: any): BondPolicyView {
+  return {
+    address,
+    project: a.project,
+    maintainer: a.maintainer,
+    checker: a.checker,
+    mint: a.mint,
+    vault: a.vault,
+    forfeitRecipient: a.forfeitRecipient,
+    pricing: {
+      baseAmount: big(a.pricing.baseAmount),
+      maxAmount: big(a.pricing.maxAmount),
+      repoSurgeBps: a.pricing.repoSurgeBps,
+      personalSurgeBps: a.pricing.personalSurgeBps,
+      forfeitPenaltyBps: a.pricing.forfeitPenaltyBps,
+      reputationDiscountBps: a.pricing.reputationDiscountBps,
+      maxDiscountBps: a.pricing.maxDiscountBps,
+    },
+    decisionWindowSecs: num(a.decisionWindowSecs),
+    active: a.active,
+    openBonds: a.openBonds,
+    openAmount: big(a.openAmount),
+    bondCount: num(a.bondCount),
+    refundedCount: num(a.refundedCount),
+    forfeitedCount: num(a.forfeitedCount),
+    totalBonded: big(a.totalBonded),
+    totalRefunded: big(a.totalRefunded),
+    totalForfeited: big(a.totalForfeited),
+    createdAt: num(a.createdAt),
+    updatedAt: num(a.updatedAt),
+  };
+}
+
+function toBond(address: PublicKey, a: any): BondView {
+  return {
+    address,
+    policy: a.policy,
+    contributor: a.contributor,
+    prNumber: num(a.prNumber),
+    prUrl: a.prUrl,
+    headSha: Buffer.from(a.headSha).toString("hex"),
+    amount: big(a.amount),
+    forfeitRecipient: a.forfeitRecipient,
+    status: enumKey(a.status),
+    verdict: enumKey(a.verdict),
+    verdictHash: a.verdictHash,
+    verdictUri: a.verdictUri,
+    verdictCount: a.verdictCount,
+    verdictAt: num(a.verdictAt),
+    disputed: a.disputed,
+    disputedAt: num(a.disputedAt),
+    verdictCountAtDispute: a.verdictCountAtDispute,
+    decisionNote: a.decisionNote,
+    openedAt: num(a.openedAt),
+    decisionDeadline: num(a.decisionDeadline),
+    closedAt: num(a.closedAt),
+    closedBy: a.closedBy,
+  };
+}
+
+function toContributor(address: PublicKey, a: any): ContributorView {
+  return {
+    address,
+    wallet: a.wallet,
+    openBonds: a.openBonds,
+    bondsOpened: a.bondsOpened,
+    refunded: a.refunded,
+    forfeited: a.forfeited,
+    totalBonded: big(a.totalBonded),
+    totalRefunded: big(a.totalRefunded),
+    totalForfeited: big(a.totalForfeited),
+    firstBondAt: num(a.firstBondAt),
+    lastBondAt: num(a.lastBondAt),
   };
 }
 

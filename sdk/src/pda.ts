@@ -26,3 +26,16 @@ export const findRecord = (programId: PublicKey, milestone: PublicKey) =>
 
 export const findProject = (programId: PublicKey, owner: PublicKey) =>
   PublicKey.findProgramAddressSync([enc("project"), owner.toBuffer()], programId)[0];
+
+// ───────────── PatchBond ─────────────
+export const findBondPolicy = (programId: PublicKey, project: PublicKey) =>
+  PublicKey.findProgramAddressSync([enc("bond_policy"), project.toBuffer()], programId)[0];
+
+export const findBondVault = (programId: PublicKey, policy: PublicKey) =>
+  PublicKey.findProgramAddressSync([enc("bond_vault"), policy.toBuffer()], programId)[0];
+
+export const findBond = (programId: PublicKey, policy: PublicKey, prNumber: BN | number | bigint) =>
+  PublicKey.findProgramAddressSync([enc("bond"), policy.toBuffer(), u64(prNumber)], programId)[0];
+
+export const findContributor = (programId: PublicKey, wallet: PublicKey) =>
+  PublicKey.findProgramAddressSync([enc("contributor"), wallet.toBuffer()], programId)[0];

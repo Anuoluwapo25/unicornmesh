@@ -1,5 +1,5 @@
 import type { PublicKey } from "@solana/web3.js";
-import { formatUsdc } from "@grantmesh/sdk";
+import { formatUsdc } from "@unicornmesh/sdk";
 
 export const short = (k: PublicKey | string, n = 4) => {
   const s = typeof k === "string" ? k : k.toBase58();
@@ -26,5 +26,5 @@ export function repoName(url: string) {
 }
 
 /** Recipient colour palette: index 0 is always the funded project. */
-export const RECIPIENT_COLORS = ["#3ee8a5", "#9d8cff", "#5cb8ff", "#ffb547", "#ff7ab6", "#7ee0ff", "#c4f25c", "#ff8f6b"];
+export const RECIPIENT_COLORS = ["#0e9f6e", "#6b57d6", "#2b7bd6", "#e08a00", "#d6407a", "#0a9fb5", "#6f9a00", "#e0603a"];
 export const colorFor = (i: number) => RECIPIENT_COLORS[i % RECIPIENT_COLORS.length];

@@ -1,5 +1,5 @@
 // Copies the Anchor-generated IDL and TS types into the SDK after `anchor build`.
 import { copyFileSync } from "node:fs";
-copyFileSync("target/idl/grantmesh.json", "sdk/src/idl/grantmesh.json");
-copyFileSync("target/types/grantmesh.ts", "sdk/src/idl/grantmesh.ts");
+copyFileSync("target/idl/unicornmesh.json", "sdk/src/idl/unicornmesh.json");
+copyFileSync("target/types/unicornmesh.ts", "sdk/src/idl/unicornmesh.ts");
 console.log("IDL synced to sdk/src/idl");

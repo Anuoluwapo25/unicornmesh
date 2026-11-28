@@ -1,5 +1,5 @@
 /**
- * End-to-end GrantMesh demo with real SPL token transfers.
+ * End-to-end UnicornMesh demo with real SPL token transfers.
  *
  *   1. Registers three open-source project profiles (project + 2 dependencies)
  *   2. Funder creates a 1,000 USDC grant with two milestones (400 + 600)
@@ -21,7 +21,7 @@ import { createHash } from "crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { homedir } from "os";
 import { join } from "path";
-import { GrantMeshClient, fromBaseUnits, toBaseUnits } from "../sdk/src";
+import { UnicornMeshClient, fromBaseUnits, toBaseUnits } from "../sdk/src";
 
 const RPC = process.env.RPC_URL ?? "https://api.devnet.solana.com";
 const cluster = RPC.includes("127.0.0.1") || RPC.includes("localhost") ? `custom&customUrl=${encodeURIComponent(RPC)}` : "devnet";
@@ -46,7 +46,7 @@ async function main() {
   const payer = load(process.env.ANCHOR_WALLET ?? join(homedir(), ".config/solana/id.json"));
   const mint = new PublicKey(process.env.USDC_MINT ?? env.NEXT_PUBLIC_USDC_MINT);
   const programId = new PublicKey(process.env.PROGRAM_ID ?? env.NEXT_PUBLIC_PROGRAM_ID);
-  const client = (kp: Keypair) => new GrantMeshClient(new AnchorProvider(connection, new Wallet(kp), { commitment: "confirmed" }), programId);
+  const client = (kp: Keypair) => new UnicornMeshClient(new AnchorProvider(connection, new Wallet(kp), { commitment: "confirmed" }), programId);
 
   const funder = client(payer);
   const projectKp = key("project");
@@ -77,9 +77,9 @@ async function main() {
 
   // 1. Project profiles
   const profiles: [Keypair, string, string, string][] = [
-    [projectKp, "solana-indexer", "https://github.com/grantmesh-demo/solana-indexer", "Open-source account indexer for Solana programs."],
-    [depA, "borsh-lite", "https://github.com/grantmesh-demo/borsh-lite", "Tiny Borsh serialisation library used by the indexer."],
-    [depB, "rpc-pool", "https://github.com/grantmesh-demo/rpc-pool", "RPC connection pooling and retry layer."],
+    [projectKp, "solana-indexer", "https://github.com/unicornmesh-demo/solana-indexer", "Open-source account indexer for Solana programs."],
+    [depA, "borsh-lite", "https://github.com/unicornmesh-demo/borsh-lite", "Tiny Borsh serialisation library used by the indexer."],
+    [depB, "rpc-pool", "https://github.com/unicornmesh-demo/rpc-pool", "RPC connection pooling and retry layer."],
   ];
   for (const [kp, name, repoUrl, description] of profiles) {
     const c = client(kp);
@@ -117,7 +117,7 @@ async function main() {
   // 3. Project submits evidence
   const project = client(projectKp);
   const m0 = funder.milestonePda(grant, 0);
-  const links = "https://github.com/grantmesh-demo/solana-indexer/pull/42";
+  const links = "https://github.com/unicornmesh-demo/solana-indexer/pull/42";
   const note = "Indexer v1 shipped with public query API and tests.";
   const hash = createHash("sha256").update(JSON.stringify({ links: [links], note })).digest();
   const [sub] = await project.send([await project.submitMilestoneIx(grant, m0, links, note, hash)]);

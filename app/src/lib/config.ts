@@ -1,5 +1,5 @@
 import { PublicKey } from "@solana/web3.js";
-import { DEFAULT_PROGRAM_ID } from "@grantmesh/sdk";
+import { DEFAULT_PROGRAM_ID } from "@unicornmesh/sdk";
 
 export const CLUSTER = (process.env.NEXT_PUBLIC_SOLANA_CLUSTER ?? "devnet") as "devnet" | "localnet" | "mainnet-beta";
 export const RPC_URL =

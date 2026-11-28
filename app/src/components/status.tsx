@@ -1,4 +1,4 @@
-import type { GrantStatus, MilestoneStatus } from "@grantmesh/sdk";
+import type { GrantStatus, MilestoneStatus } from "@unicornmesh/sdk";
 import { Badge, type Tone } from "./ui";
 
 const GRANT: Record<GrantStatus, [string, Tone]> = {

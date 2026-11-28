@@ -49,3 +49,35 @@ export const percentToBps = (pct: string | number): number => {
 };
 
 export const bpsToPercent = (bps: number) => (bps / 100).toFixed(bps % 100 === 0 ? 0 : 2);
+
+// ───────────── PatchBond ─────────────
+
+export interface BondPricingInput {
+  baseAmount: bigint;
+  maxAmount: bigint;
+  repoSurgeBps: number;
+  personalSurgeBps: number;
+  forfeitPenaltyBps: number;
+  reputationDiscountBps: number;
+  maxDiscountBps: number;
+}
+
+/**
+ * Mirrors `BondPricing::quote` on-chain exactly:
+ * base × (1 − discount) × (1 + repo surge) × (1 + personal surge + penalty), clamped to [1, max].
+ */
+export function quoteBond(
+  p: BondPricingInput,
+  repoOpenBonds: number,
+  c: { openBonds: number; refunded: number; forfeited: number } = { openBonds: 0, refunded: 0, forfeited: 0 },
+): bigint {
+  const BPS = BigInt(BPS_DENOMINATOR);
+  const min = (a: bigint, b: bigint) => (a < b ? a : b);
+  const discount = min(BigInt(c.refunded) * BigInt(p.reputationDiscountBps), BigInt(p.maxDiscountBps));
+  const repo = BPS + BigInt(repoOpenBonds) * BigInt(p.repoSurgeBps);
+  const personal = BPS + BigInt(c.openBonds) * BigInt(p.personalSurgeBps) + BigInt(c.forfeited) * BigInt(p.forfeitPenaltyBps);
+  let v = (p.baseAmount * (BPS - discount)) / BPS;
+  v = min((v * repo) / BPS, p.maxAmount);
+  v = min((v * personal) / BPS, p.maxAmount);
+  return v < 1n ? 1n : v;
+}

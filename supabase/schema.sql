@@ -1,4 +1,4 @@
--- GrantMesh off-chain metadata (optional).
+-- UnicornMesh off-chain metadata (optional).
 -- Solana is the source of truth for balances, approvals and payments.
 -- These tables only hold descriptive metadata and an activity index.
 

@@ -14,7 +14,7 @@ import { join } from "path";
 const RPC = process.env.RPC_URL ?? "https://api.devnet.solana.com";
 const CLUSTER = process.env.CLUSTER ?? (RPC.includes("127.0.0.1") || RPC.includes("localhost") ? "localnet" : "devnet");
 const WALLET = process.env.ANCHOR_WALLET ?? join(homedir(), ".config/solana/id.json");
-const PROGRAM_ID = process.env.PROGRAM_ID ?? JSON.parse(readFileSync("sdk/src/idl/grantmesh.json", "utf8")).address;
+const PROGRAM_ID = process.env.PROGRAM_ID ?? JSON.parse(readFileSync("sdk/src/idl/unicornmesh.json", "utf8")).address;
 
 const load = (p: string) => Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(p, "utf8"))));
 

@@ -4,7 +4,7 @@ import path from "node:path";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
-  transpilePackages: ["@grantmesh/sdk"],
+  transpilePackages: ["@unicornmesh/sdk", "@unicornmesh/patchbond"],
   turbopack: {
     root: path.join(__dirname, ".."),
     // @anchor-lang/core's NodeWallet requires "fs"; it is never used in the browser.

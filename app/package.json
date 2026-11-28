@@ -1,5 +1,5 @@
 {
-  "name": "@grantmesh/app",
+  "name": "@unicornmesh/app",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -12,7 +12,7 @@
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "@grantmesh/sdk": "0.1.0",
+    "@unicornmesh/sdk": "0.1.0",
     "@anchor-lang/core": "^1.0.2",
     "@solana/web3.js": "^1.98.4",
     "@solana/spl-token": "^0.4.13",
@@ -24,7 +24,9 @@
     "sonner": "^2.0.8",
     "@supabase/supabase-js": "^2.119.2",
     "buffer": "^6.0.3",
-    "bn.js": "^5.2.1"
+    "bn.js": "^5.2.1",
+    "@unicornmesh/patchbond": "0.1.0",
+    "@anthropic-ai/sdk": "^1.14.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

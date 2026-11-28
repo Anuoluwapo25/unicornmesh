@@ -1,20 +1,23 @@
 {
-  "name": "grantmesh",
+  "name": "unicornmesh",
   "private": true,
   "license": "MIT",
   "workspaces": [
     "sdk",
+    "patchbond",
     "app"
   ],
   "scripts": {
     "sync-idl": "node scripts/sync-idl.mjs",
     "test": "anchor test",
     "test:only": "ts-mocha -p ./tsconfig.json -t 1000000 tests/**/*.ts",
-    "dev": "yarn workspace @grantmesh/app dev",
-    "build:app": "yarn workspace @grantmesh/app build",
+    "dev": "yarn workspace @unicornmesh/app dev",
+    "build:app": "yarn workspace @unicornmesh/app build",
     "lint": "prettier \"tests/**/*.ts\" \"sdk/src/**/*.ts\" --check",
     "test-usdc": "ts-node -P tsconfig.json scripts/create-test-usdc.ts",
-    "demo": "ts-node -P tsconfig.json scripts/demo.ts"
+    "demo": "ts-node -P tsconfig.json scripts/demo.ts",
+    "demo:patchbond": "ts-node -P tsconfig.json scripts/patchbond-demo.ts",
+    "test:checker": "ts-mocha -p ./tsconfig.json -t 120000 tests/checker.ts"
   },
   "dependencies": {
     "@anchor-lang/core": "^1.0.2",

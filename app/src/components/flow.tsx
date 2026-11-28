@@ -1,6 +1,6 @@
 "use client";
 
-import { splitAmount, type RecipientView } from "@grantmesh/sdk";
+import { splitAmount, type RecipientView } from "@unicornmesh/sdk";
 import { colorFor, pct, repoName, short, usd } from "@/lib/format";
 import { cx } from "./ui";
 
@@ -58,13 +58,13 @@ export function FlowGraph({
         <defs>
           {bands.map((b) => (
             <linearGradient key={b.i} id={`band-${b.i}`} x1="0" x2="1">
-              <stop offset="0" stopColor={colorFor(b.i)} stopOpacity={state === "void" ? 0.06 : 0.16} />
-              <stop offset="1" stopColor={colorFor(b.i)} stopOpacity={state === "void" ? 0.1 : 0.42} />
+              <stop offset="0" stopColor={colorFor(b.i)} stopOpacity={state === "void" ? 0.05 : 0.22} />
+              <stop offset="1" stopColor={colorFor(b.i)} stopOpacity={state === "void" ? 0.08 : 0.38} />
             </linearGradient>
           ))}
           <linearGradient id="src-g" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#151a22" />
-            <stop offset="1" stopColor="#0f1218" />
+            <stop offset="0" stopColor="#24282f" />
+            <stop offset="1" stopColor="#121417" />
           </linearGradient>
         </defs>
 
@@ -88,18 +88,18 @@ export function FlowGraph({
         ))}
 
         {/* Source node */}
-        <rect x={0.5} y={srcY} width={srcW} height={srcH} rx={16} fill="url(#src-g)" stroke="rgba(255,255,255,.1)" />
-        <text x={compact ? 12 : 20} y={srcY + (compact ? 22 : 30)} fill="#6c7383" fontSize={compact ? 9.5 : 11} fontWeight={500} letterSpacing=".06em">
+        <rect x={0.5} y={srcY} width={srcW} height={srcH} rx={18} fill="url(#src-g)" />
+        <text x={compact ? 12 : 20} y={srcY + (compact ? 22 : 30)} fill="rgba(255,255,255,.55)" fontSize={compact ? 9.5 : 11} fontWeight={500} letterSpacing=".06em">
           {sourceLabel.toUpperCase()}
         </text>
-        <text x={compact ? 12 : 20} y={srcY + srcH / 2 + 8} fill="#eceff4" fontSize={compact ? 20 : 30} fontWeight={600} style={{ fontVariantNumeric: "tabular-nums" }}>
+        <text x={compact ? 12 : 20} y={srcY + srcH / 2 + 8} fill="#ffffff" fontSize={compact ? 20 : 30} fontWeight={600} style={{ fontVariantNumeric: "tabular-nums" }}>
           {usd(amount)}
         </text>
-        <text x={compact ? 12 : 20} y={srcY + srcH / 2 + (compact ? 24 : 28)} fill="#6c7383" fontSize={compact ? 10 : 12}>
+        <text x={compact ? 12 : 20} y={srcY + srcH / 2 + (compact ? 24 : 28)} fill="rgba(255,255,255,.55)" fontSize={compact ? 10 : 12}>
           USDC
         </text>
         {sourceSub && !compact && (
-          <text x={20} y={srcY + srcH - 18} fill="#a6adbb" fontSize="11.5">
+          <text x={20} y={srcY + srcH - 18} fill="#3ee8a5" fontSize="11.5" fontWeight={500}>
             {sourceSub}
           </text>
         )}
@@ -109,18 +109,18 @@ export function FlowGraph({
           const y = b.i * (cardH + gap);
           return (
             <g key={b.i} transform={`translate(${tx},${y})`}>
-              <rect x={0.5} y={0.5} width={W - tx - 1} height={cardH - 1} rx={14} fill="#0f1218" stroke="rgba(255,255,255,.08)" />
+              <rect x={0.5} y={0.5} width={W - tx - 1} height={cardH - 1} rx={16} fill="#ffffff" stroke="rgba(18,20,23,.1)" />
               <rect x={0} y={12} width={3} height={cardH - 24} rx={1.5} fill={colorFor(b.i)} />
-              <text x={compact ? 12 : 18} y={compact ? 22 : 26} fill="#eceff4" fontSize={compact ? 12 : 13.5} fontWeight={500}>
+              <text x={compact ? 12 : 18} y={compact ? 22 : 26} fill="#121417" fontSize={compact ? 12 : 13.5} fontWeight={500}>
                 {b.r.label.length > maxLabel ? b.r.label.slice(0, maxLabel - 1) + "…" : b.r.label}
               </text>
-              <text x={compact ? 12 : 18} y={compact ? 39 : 45} fill="#6c7383" fontSize={compact ? 10 : 11} fontFamily="var(--font-geist-mono)">
+              <text x={compact ? 12 : 18} y={compact ? 39 : 45} fill="#868b94" fontSize={compact ? 10 : 11} fontFamily="var(--font-geist-mono)">
                 {compact ? ROLE_LABEL[b.r.role] : `${ROLE_LABEL[b.r.role]} · ${short(b.r.wallet)}`}
               </text>
               <text x={W - tx - 12} y={compact ? 22 : 26} textAnchor="end" fill={colorFor(b.i)} fontSize={compact ? 12.5 : 14} fontWeight={600} style={{ fontVariantNumeric: "tabular-nums" }}>
                 {usd(b.share)}
               </text>
-              <text x={W - tx - 12} y={compact ? 39 : 45} textAnchor="end" fill="#6c7383" fontSize={compact ? 10 : 11} style={{ fontVariantNumeric: "tabular-nums" }}>
+              <text x={W - tx - 12} y={compact ? 39 : 45} textAnchor="end" fill="#868b94" fontSize={compact ? 10 : 11} style={{ fontVariantNumeric: "tabular-nums" }}>
                 {pct(b.r.bps)}
               </text>
             </g>
@@ -136,21 +136,26 @@ export function SplitList({ amount, recipients, compact, paid }: { amount: bigin
   const shares = amount > 0n ? splitAmount(amount, recipients) : recipients.map(() => 0n);
   return (
     <div>
-      <div className="flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full">
+      <div className="flex h-2 w-full gap-1 overflow-hidden">
         {recipients.map((r, i) => (
-          <div key={i} className="h-full first:rounded-l-full last:rounded-r-full" style={{ width: `${r.bps / 100}%`, background: colorFor(i) }} />
+          <div key={i} className="h-full rounded-full" style={{ width: `${r.bps / 100}%`, background: colorFor(i) }} />
         ))}
       </div>
-      <div className={cx("mt-3", compact ? "space-y-1.5" : "space-y-2")}>
+      <div className={cx("mt-4", compact ? "space-y-2" : "divide-y divide-line")}>
         {recipients.map((r, i) => (
-          <div key={i} className="flex items-center gap-2.5 text-[13px]">
-            <span className="size-2 shrink-0 rounded-full" style={{ background: colorFor(i) }} />
-            <span className="min-w-0 flex-1 truncate text-fg-2">
-              <span className="text-fg">{r.label}</span>
-              {!compact && r.repoUrl && <span className="ml-2 font-mono text-[11px] text-fg-3">{repoName(r.repoUrl)}</span>}
+          <div key={i} className={cx("flex items-center gap-3", compact ? "text-[13px]" : "py-3 text-[15px]")}>
+            <span className="size-2.5 shrink-0 rounded-full" style={{ background: colorFor(i) }} />
+            <span className="min-w-0 flex-1 truncate">
+              <span className="font-medium text-fg">{r.label}</span>
+              {!compact && (
+                <span className="ml-2 text-[13px] text-fg-3">
+                  {ROLE_LABEL[r.role]}
+                  {r.repoUrl ? ` · ${repoName(r.repoUrl)}` : ""}
+                </span>
+              )}
             </span>
-            <span className="tabular w-12 text-right text-xs text-fg-3">{pct(r.bps)}</span>
-            <span className={cx("tabular w-24 text-right font-medium", paid ? "text-accent" : "text-fg")}>{usd(shares[i])}</span>
+            <span className="tabular w-12 text-right text-[13px] text-fg-3">{pct(r.bps)}</span>
+            <span className={cx("tabular w-24 text-right font-semibold", paid ? "text-accent-2" : "text-fg")}>{usd(shares[i])}</span>
           </div>
         ))}
       </div>

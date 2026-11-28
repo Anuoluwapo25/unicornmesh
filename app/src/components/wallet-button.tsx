@@ -69,7 +69,8 @@ export function WalletButton({ className }: { className?: string }) {
     <>
       <Button variant="primary" size="sm" className={cx("h-9", className)} onClick={() => setOpen(true)} loading={connecting}>
         <Wallet className="size-4" />
-        Connect wallet
+        <span className="hidden sm:inline">Connect wallet</span>
+        <span className="sm:hidden">Connect</span>
       </Button>
       <Modal open={open} onClose={() => setOpen(false)} title="Connect a Solana wallet">
         {detected.length === 0 ? (
@@ -90,7 +91,7 @@ export function WalletButton({ className }: { className?: string }) {
                   setPending(true);
                   setOpen(false);
                 }}
-                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left ring-1 ring-line transition hover:bg-white/[0.04] hover:ring-line-2"
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left ring-1 ring-line transition hover:bg-fg/[0.04] hover:ring-line-2"
               >
                 <img src={w.adapter.icon} alt="" className="size-8 rounded-lg" />
                 <span className="flex-1 text-sm font-medium">{w.adapter.name}</span>
@@ -107,7 +108,7 @@ export function WalletButton({ className }: { className?: string }) {
 
 function MenuItem({ icon, children, onClick }: { icon: React.ReactNode; children: React.ReactNode; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-fg-2 hover:bg-white/[0.05] hover:text-fg">
+    <button onClick={onClick} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-fg-2 hover:bg-fg/[0.05] hover:text-fg">
       {icon}
       {children}
     </button>

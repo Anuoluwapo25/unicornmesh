@@ -3,26 +3,26 @@
 import { useAnchorWallet, useConnection } from "@solana/wallet-adapter-react";
 import { AnchorProvider } from "@anchor-lang/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { PublicKey } from "@solana/web3.js";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import {
-  GrantMeshClient,
+  UnicornMeshClient,
   type DistributionView,
   type GrantView,
   type MilestoneView,
   type ProjectView,
   type RecordView,
-} from "@grantmesh/sdk";
+} from "@unicornmesh/sdk";
 import { PROGRAM_ID, USDC_MINT } from "./config";
 
 export function useClient() {
   const { connection } = useConnection();
   const wallet = useAnchorWallet();
   return useMemo(() => {
-    if (!wallet) return new GrantMeshClient(connection, PROGRAM_ID);
+    if (!wallet) return new UnicornMeshClient(connection, PROGRAM_ID);
     const provider = new AnchorProvider(connection, wallet, { commitment: "confirmed" });
-    return new GrantMeshClient(provider, PROGRAM_ID);
+    return new UnicornMeshClient(provider, PROGRAM_ID);
   }, [connection, wallet]);
 }
 
@@ -34,8 +34,23 @@ export interface Protocol {
   projects: ProjectView[];
 }
 
-/** One snapshot of all GrantMesh accounts. Solana is the source of truth. */
+const noopSubscribe = () => () => {};
+/** False during server render and hydration, true afterwards. */
+export function useHydrated() {
+  return useSyncExternalStore(noopSubscribe, () => true, () => false);
+}
+
+/** One snapshot of all UnicornMesh accounts. Solana is the source of truth. */
 export function useProtocol() {
+  const hydrated = useHydrated();
+  const q = useProtocolQuery();
+  // Render the same loading state the server rendered until hydration finishes,
+  // even if the shared query already resolved elsewhere on the page.
+  if (!hydrated) return { ...q, data: undefined, isLoading: true } as typeof q;
+  return q;
+}
+
+function useProtocolQuery() {
   const client = useClient();
   return useQuery<Protocol>({
     queryKey: ["protocol", PROGRAM_ID.toBase58()],

@@ -1,209 +1,420 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, CheckCircle2, CircleDollarSign, ClipboardCheck, Coins, GitPullRequest, Layers, Lock, Network, Send, Sparkles } from "lucide-react";
 import { PublicKey } from "@solana/web3.js";
-import { useProtocol, useCreationSignature } from "@/lib/data";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BadgeCheck,
+  Check,
+  Eye,
+  FolderGit2,
+  HandCoins,
+  Layers,
+  Lock,
+  Network,
+  ShieldCheck,
+  Sparkles,
+  Zap,
+} from "lucide-react";
+import { useProtocol } from "@/lib/data";
 import { colorFor, timeAgo, usd } from "@/lib/format";
 import { FlowGraph } from "@/components/flow";
-import { GrantCard, GrantCardSkeleton } from "@/components/grant-card";
-import { Button, Card, CardHeader, Empty, Skeleton, Stat, TxLink } from "@/components/ui";
-import type { RecordView } from "@grantmesh/sdk";
+import { Button, cx } from "@/components/ui";
 
 const EXAMPLE = [
-  { wallet: new PublicKey("11111111111111111111111111111112"), bps: 6000, role: "project" as const, label: "Project team", repoUrl: "" },
-  { wallet: new PublicKey("SysvarC1ock11111111111111111111111111111111"), bps: 2500, role: "dependency" as const, label: "Upstream library", repoUrl: "" },
-  { wallet: new PublicKey("SysvarRent111111111111111111111111111111111"), bps: 1500, role: "dependency" as const, label: "Infra dependency", repoUrl: "" },
+  { wallet: new PublicKey("11111111111111111111111111111112"), bps: 6000, role: "project" as const, label: "Your project", repoUrl: "" },
+  { wallet: new PublicKey("SysvarC1ock11111111111111111111111111111111"), bps: 2500, role: "dependency" as const, label: "Library you use", repoUrl: "" },
+  { wallet: new PublicKey("SysvarRent111111111111111111111111111111111"), bps: 1500, role: "dependency" as const, label: "Tool you rely on", repoUrl: "" },
 ];
 
-export default function Dashboard() {
-  const { data, isLoading, error } = useProtocol();
+export default function Landing() {
+  const { data } = useProtocol();
   const grants = data?.grants ?? [];
-  const deposited = grants.reduce((a, g) => a + g.totalDeposited, 0n);
-  const distributed = grants.reduce((a, g) => a + g.totalReleased, 0n);
-  const active = grants.filter((g) => g.status === "active");
-  const pending = data?.milestones.filter((m) => m.status === "submitted") ?? [];
-  const recipients = new Set(data?.distributions.flatMap((d) => d.recipients.map((r) => r.wallet.toBase58())) ?? []);
-
-  // Hero shows the most recent real payout; otherwise a clearly-labelled illustration.
+  const funded = grants.reduce((a, g) => a + g.totalDeposited, 0n);
+  const paid = grants.reduce((a, g) => a + g.totalReleased, 0n);
+  const deps = new Set(data?.distributions.flatMap((d) => d.recipients.filter((r) => r.role !== "project").map((r) => r.wallet.toBase58())) ?? []);
   const latest = data?.records[0];
   const latestDist = latest && data?.distributions.find((d) => d.milestone.equals(latest.milestone));
-  const latestGrant = latest && grants.find((g) => g.address.equals(latest.grant));
 
   return (
-    <div className="space-y-8">
-      {/* Hero */}
-      <section className="relative overflow-hidden rounded-3xl border border-line bg-elev/60">
-        <div className="dot-grid absolute inset-0" />
-        <div className="relative grid gap-10 p-6 sm:p-10 2xl:grid-cols-[1fr_1.2fr] 2xl:items-center">
-          <div className="animate-fade-up">
-            <div className="inline-flex items-center gap-2 rounded-full bg-accent/10 px-3 py-1 text-xs font-medium text-accent ring-1 ring-accent/20">
-              <Sparkles className="size-3.5" />
-              Programmable funding for open-source ecosystems
+    <div className="overflow-x-clip">
+
+      {/* ─── Hero ─── */}
+      <section className="grain relative -mt-[68px] overflow-hidden pt-[68px]">
+        {/* Background glows — intentional, editorial, NOT gradient soup */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div
+            className="glow animate-float"
+            style={{
+              width: 700, height: 700,
+              left: "-12%", top: "-20%",
+              background: "radial-gradient(ellipse, rgb(124 58 237 / 0.18) 0%, transparent 70%)",
+            }}
+          />
+          <div
+            className="glow animate-float"
+            style={{
+              width: 500, height: 500,
+              right: "-8%", top: "5%",
+              background: "radial-gradient(ellipse, rgb(99 102 241 / 0.12) 0%, transparent 70%)",
+              animationDelay: "-4s",
+            }}
+          />
+          <div
+            className="glow animate-float"
+            style={{
+              width: 400, height: 400,
+              left: "35%", bottom: "-10%",
+              background: "radial-gradient(ellipse, rgb(167 139 250 / 0.08) 0%, transparent 70%)",
+              animationDelay: "-8s",
+            }}
+          />
+        </div>
+
+        {/* Grid pattern overlay */}
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage: `linear-gradient(rgb(255 255 255 / 0.025) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.025) 1px, transparent 1px)`,
+            backgroundSize: "80px 80px",
+            maskImage: "radial-gradient(ellipse 80% 60% at 50% 0%, black 40%, transparent 100%)",
+          }}
+        />
+
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-gradient-to-b from-transparent to-bg" />
+
+        <div className="relative mx-auto max-w-[1280px] px-5 pb-24 pt-20 text-center sm:px-8 sm:pt-32">
+
+          {/* Pill badge */}
+          <div className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent-soft px-4 py-2 text-[12.5px] font-medium text-accent">
+            <Zap className="size-3.5 fill-current" />
+            Grants on Solana — transparent, automatic, on-chain
+          </div>
+
+          {/* Headline */}
+          <h1
+            className="animate-fade-up mx-auto mt-8 max-w-5xl text-[48px] font-bold leading-[0.95] tracking-[-0.055em] [text-wrap:balance] [animation-delay:80ms] sm:text-[80px] lg:text-[100px]"
+            style={{ color: "#f2f2f8" }}
+          >
+            Fund the work,{" "}
+            <span
+              style={{
+                background: "linear-gradient(135deg, #a78bfa 0%, #7c3aed 50%, #6366f1 100%)",
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+                backgroundClip: "text",
+              }}
+            >
+              and the code
+            </span>{" "}
+            it stands on.
+          </h1>
+
+          <p className="animate-fade-up mx-auto mt-7 max-w-2xl text-[18px] leading-[1.65] text-fg-2 [animation-delay:160ms] sm:text-[20px]">
+            UnicornMesh pays open-source projects as they hit milestones, and automatically shares every payment with the libraries and tools their work depends on.
+          </p>
+
+          <div className="animate-fade-up mt-10 flex flex-col items-center justify-center gap-3 [animation-delay:240ms] sm:flex-row">
+            <Button href="/grants/new" variant="accent" size="lg" className="w-full sm:w-auto">
+              Start a grant <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
+            </Button>
+            <Button href="/projects" variant="secondary" size="lg" className="w-full sm:w-auto">
+              <FolderGit2 className="size-4" /> List your project
+            </Button>
+          </div>
+          <p className="animate-fade-up mt-5 text-[12.5px] text-fg-3 [animation-delay:300ms]">No sign-up. Connect any Solana wallet. Every payment is public.</p>
+
+          {/* Product visual */}
+          <div className="animate-fade-up relative mx-auto mt-20 max-w-4xl [animation-delay:380ms]">
+            {/* Floating badge: Milestone approved */}
+            <div className="absolute -left-8 top-[42%] z-10 hidden rotate-[-3deg] items-center gap-2.5 rounded-2xl border border-line-2 bg-elev-2 px-4 py-3 text-left shadow-2xl md:flex">
+              <span className="grid size-9 place-items-center rounded-xl bg-accent-soft">
+                <BadgeCheck className="size-5 text-accent" />
+              </span>
+              <div>
+                <div className="text-[13px] font-semibold text-fg">Milestone approved</div>
+                <div className="text-[11.5px] text-fg-3">Everyone paid in one step</div>
+              </div>
             </div>
-            <h1 className="mt-5 text-[34px] font-semibold leading-[1.08] tracking-[-0.03em] [text-wrap:balance] sm:text-[42px]">
-              Fund the work,{" "}
-              <span className="bg-gradient-to-r from-accent via-[#7fd9e8] to-violet bg-clip-text text-transparent">and the code it stands on.</span>
-            </h1>
-            <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-fg-2">
-              Funders escrow USDC on Solana against milestones. When a milestone is approved, the program pays the project
-              <em className="not-italic text-fg"> and </em>the upstream dependencies it relies on, by percentages fixed before a single dollar moved.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-2.5">
-              <Button href="/grants/new" variant="primary" size="lg">
-                Create a grant <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
-              </Button>
-              <Button href="/network" variant="outline" size="lg">
-                <Network className="size-4" /> Explore the network
-              </Button>
+            {/* Floating badge: Payment */}
+            <div className="absolute -right-6 bottom-10 z-10 hidden rotate-[2.5deg] items-center gap-2.5 rounded-2xl border border-accent/20 bg-accent/10 px-4 py-3 text-left shadow-2xl backdrop-blur md:flex">
+              <span className="grid size-9 place-items-center rounded-xl bg-accent/20">
+                <HandCoins className="size-5 text-accent" />
+              </span>
+              <div>
+                <div className="tabular text-[13px] font-semibold text-fg">+{latest ? usd(latest.amounts[1] ?? 0n) : "100"} USDC</div>
+                <div className="text-[11.5px] text-fg-3">to an upstream library</div>
+              </div>
+            </div>
+
+            {/* Main card */}
+            <div
+              className="rounded-[28px] p-5 shadow-[0_40px_120px_-30px_rgb(124_58_237/0.25)] ring-1 ring-white/[0.06] sm:p-10"
+              style={{ background: "linear-gradient(145deg, #111118 0%, #0d0d14 100%)" }}
+            >
+              <div className="mb-6 flex items-center justify-between text-left">
+                <div>
+                  <div className="eyebrow">{latest ? "Latest real payout" : "How a payout splits"}</div>
+                  <div className="mt-2 text-[18px] font-semibold tracking-tight text-fg">
+                    {latest ? grants.find((g) => g.address.equals(latest.grant))?.name : "A 400 USDC milestone, approved"}
+                  </div>
+                </div>
+                {latest && (
+                  <Link href={`/grants/${latest.grant.toBase58()}`} className="hidden items-center gap-1 text-[13px] font-medium text-accent hover:text-fg transition sm:flex">
+                    See grant <ArrowUpRight className="size-3.5" />
+                  </Link>
+                )}
+              </div>
+              <FlowGraph
+                amount={latest ? latest.total : 400_000_000n}
+                recipients={latestDist ? latestDist.recipients : EXAMPLE}
+                sourceLabel={latest ? `Milestone ${latest.milestoneIndex + 1}` : "Milestone 1"}
+                sourceSub={latest ? `Paid ${timeAgo(latest.executedAt)}` : "Approved"}
+                state={latest ? "paid" : "preview"}
+              />
             </div>
           </div>
-          <div className="animate-fade-up [animation-delay:120ms]">
-            <div className="mb-3 flex items-center justify-between text-xs text-fg-3">
-              <span>{latest ? `Latest payout · ${latestGrant?.name ?? ""}` : "Illustration · how a 400 USDC milestone splits"}</span>
-              {latest && <LatestSig record={latest} />}
+        </div>
+      </section>
+
+      {/* ─── Live numbers ─── */}
+      <section className="mx-auto max-w-[1280px] px-5 sm:px-8">
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[24px] bg-line ring-1 ring-line lg:grid-cols-4">
+          {[
+            { k: "Committed to open source", v: `${usd(funded, true)}`, u: "USDC" },
+            { k: "Paid out to maintainers", v: `${usd(paid, true)}`, u: "USDC" },
+            { k: "Projects funded", v: String(new Set(grants.map((g) => g.project.toBase58())).size) },
+            { k: "Dependencies supported", v: String(deps.size) },
+          ].map((s) => (
+            <div key={s.k} className="bg-elev p-6 sm:p-8">
+              <div className="tabular text-[36px] font-bold tracking-[-0.04em] text-fg sm:text-[46px]">
+                {data ? s.v : "—"}
+                {s.u && <span className="ml-2 text-[14px] font-medium text-fg-3">{s.u}</span>}
+              </div>
+              <div className="mt-1.5 text-[13px] text-fg-3">{s.k}</div>
             </div>
-            <FlowGraph
-              amount={latest ? latest.total : 400_000_000n}
-              recipients={latestDist ? latestDist.recipients : EXAMPLE}
-              sourceLabel={latest ? `Milestone ${latest.milestoneIndex + 1}` : "Milestone 1"}
-              sourceSub={latest ? `Paid ${timeAgo(latest.executedAt)}` : "Approved by funder"}
-              state={latest ? "paid" : "preview"}
+          ))}
+        </div>
+        <p className="mt-3 text-center text-[11.5px] text-fg-3">Live figures, read directly from the blockchain.</p>
+      </section>
+
+      {/* ─── How it works ─── */}
+      <section className="mx-auto max-w-[1280px] px-5 pt-32 sm:px-8">
+        <div className="max-w-2xl">
+          <div className="eyebrow">How it works</div>
+          <h2 className="mt-4 text-[40px] font-bold leading-[1.03] tracking-[-0.04em] text-fg sm:text-[56px]">
+            Three steps.{" "}
+            <span style={{ color: "#a78bfa" }}>No middlemen.</span>
+          </h2>
+        </div>
+        <div className="mt-14 grid gap-4 md:grid-cols-3">
+          {[
+            { n: "01", icon: Layers, t: "Set milestones", b: "A funder sets aside USDC for a project and splits it into milestones, such as \u201cship v1\u201d or \u201cpublish the docs\u201d." },
+            { n: "02", icon: Network, t: "Name the dependencies", b: "Decide what share of each payment goes to the libraries and tools the project is built on. Everyone sees the split up front." },
+            { n: "03", icon: HandCoins, t: "Approve and everyone is paid", b: "When the work is done, the funder approves it. The project and every dependency are paid instantly, in one step." },
+          ].map((s) => (
+            <div
+              key={s.n}
+              className="group relative overflow-hidden rounded-[24px] border border-line p-8 transition-all duration-300 hover:-translate-y-1 hover:border-accent/30 hover:shadow-[0_20px_60px_-20px_rgb(124_58_237/0.2)]"
+              style={{ background: "linear-gradient(145deg, #111118, #0d0d14)" }}
+            >
+              <div className="flex items-center justify-between">
+                <span className="grid size-11 place-items-center rounded-2xl bg-accent-soft ring-1 ring-accent/20 transition group-hover:bg-accent/20">
+                  <s.icon className="size-5 text-accent" />
+                </span>
+                <span className="text-[52px] font-black leading-none tracking-[-0.06em] text-white/[0.04]">{s.n}</span>
+              </div>
+              <h3 className="mt-10 text-[20px] font-bold tracking-tight text-fg">{s.t}</h3>
+              <p className="mt-3 text-[14px] leading-relaxed text-fg-2">{s.b}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ─── Audiences ─── */}
+      <section className="mx-auto max-w-[1280px] px-5 pt-32 sm:px-8">
+        <div className="grid gap-4 lg:grid-cols-2">
+          {/* For funders — dark card */}
+          <div
+            className="relative overflow-hidden rounded-[28px] p-8 sm:p-12"
+            style={{ background: "linear-gradient(145deg, #111118 0%, #0a0a14 100%)", border: "1px solid rgb(124 58 237 / 0.2)" }}
+          >
+            <div
+              className="pointer-events-none absolute -right-20 -top-20 size-80 rounded-full"
+              style={{ background: "radial-gradient(ellipse, rgb(124 58 237 / 0.2) 0%, transparent 70%)" }}
             />
+            <div className="eyebrow">For funders</div>
+            <h3 className="mt-4 text-[32px] font-bold leading-[1.08] tracking-[-0.035em] text-fg sm:text-[40px]">
+              Pay for results,{" "}
+              <span style={{ color: "#a78bfa" }}>not promises.</span>
+            </h3>
+            <ul className="mt-8 space-y-4 text-[14px] text-fg-2">
+              {[
+                "Money is only released when you approve a milestone",
+                "Your grant automatically supports the wider ecosystem",
+                "Get back anything not spent, at any time",
+                "Every payment is public and verifiable",
+              ].map((t) => (
+                <li key={t} className="flex gap-3">
+                  <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-accent-soft">
+                    <Check className="size-3 text-accent" />
+                  </span>
+                  {t}
+                </li>
+              ))}
+            </ul>
+            <Button href="/grants/new" variant="accent" size="lg" className="mt-10">
+              Start a grant <ArrowRight className="size-4" />
+            </Button>
+          </div>
+
+          {/* For maintainers — lighter tinted card */}
+          <div
+            className="relative overflow-hidden rounded-[28px] p-8 sm:p-12"
+            style={{ background: "linear-gradient(145deg, #100f1e 0%, #0a0a16 100%)", border: "1px solid rgb(99 102 241 / 0.15)" }}
+          >
+            <div
+              className="pointer-events-none absolute -bottom-20 -right-20 size-80 rounded-full"
+              style={{ background: "radial-gradient(ellipse, rgb(99 102 241 / 0.15) 0%, transparent 70%)" }}
+            />
+            <div className="eyebrow" style={{ color: "#818cf8" }}>For maintainers</div>
+            <h3 className="mt-4 text-[32px] font-bold leading-[1.08] tracking-[-0.035em] text-fg sm:text-[40px]">
+              Get paid when{" "}
+              <span style={{ color: "#818cf8" }}>others build on you.</span>
+            </h3>
+            <ul className="mt-8 space-y-4 text-[14px] text-fg-2">
+              {[
+                "List your project once, with your repository and licence",
+                "Projects that use your code can share their grants with you",
+                "Payments land straight in your wallet, no invoices",
+                "See every allocation and payment in one place",
+              ].map((t) => (
+                <li key={t} className="flex gap-3">
+                  <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full" style={{ background: "rgb(99 102 241 / 0.15)" }}>
+                    <Check className="size-3" style={{ color: "#818cf8" }} />
+                  </span>
+                  {t}
+                </li>
+              ))}
+            </ul>
+            <Button href="/projects" variant="accent" size="lg" className="mt-10" style={{ background: "#4f46e5" }}>
+              List your project <ArrowRight className="size-4" />
+            </Button>
           </div>
         </div>
       </section>
 
-      {error && (
-        <Card className="border-danger/30 p-4 text-sm text-danger">
-          Could not read the GrantMesh program from the RPC endpoint. Check NEXT_PUBLIC_RPC_URL and NEXT_PUBLIC_PROGRAM_ID.
-        </Card>
-      )}
-
-      {/* Stats */}
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        {isLoading ? (
-          Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-[112px] rounded-2xl" />)
-        ) : (
-          <>
-            <Stat label="Total grants" value={grants.length} sub={`${data?.projects.length ?? 0} registered projects`} icon={<Layers className="size-4" />} />
-            <Stat label="Funding deposited" value={usd(deposited, true)} sub="USDC held or paid out" icon={<Coins className="size-4" />} />
-            <Stat accent label="Distributed on-chain" value={<span className="text-accent">{usd(distributed, true)}</span>} sub={`to ${recipients.size} recipient wallets`} icon={<Send className="size-4" />} />
-            <Stat label="Active grants" value={active.length} sub={`${grants.filter((g) => g.status === "completed").length} completed`} icon={<CircleDollarSign className="size-4" />} />
-            <Stat label="Pending approvals" value={<span className={pending.length ? "text-warn" : undefined}>{pending.length}</span>} sub="Milestones awaiting review" icon={<ClipboardCheck className="size-4" />} />
-          </>
-        )}
-      </section>
-
-      <section className="grid items-start gap-4 xl:grid-cols-[1.4fr_1fr]">
-        <Card>
-          <CardHeader title="Recent distributions" hint="Every row is an on-chain payout record" action={<Button href="/recipient" size="sm" variant="ghost">My funding <ArrowUpRight className="size-3.5" /></Button>} />
-          {isLoading ? (
-            <div className="space-y-3 p-5">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-12" />)}</div>
-          ) : !data?.records.length ? (
-            <Empty icon={<Send className="size-5" />} title="No payouts yet" body="When a funder approves a milestone, the split payout appears here with its transaction." />
-          ) : (
-            <ul className="divide-y divide-line">
-              {data.records.slice(0, 6).map((r) => {
-                const g = grants.find((g) => g.address.equals(r.grant));
-                const d = data.distributions.find((d) => d.milestone.equals(r.milestone));
-                return (
-                  <li key={r.address.toBase58()} className="flex items-center gap-4 px-5 py-3.5">
-                    <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent/10 ring-1 ring-accent/20">
-                      <CheckCircle2 className="size-4 text-accent" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <Link href={`/grants/${r.grant.toBase58()}`} className="block truncate text-[13px] font-medium hover:underline underline-offset-4">
-                        {g?.name ?? "Grant"} · Milestone {r.milestoneIndex + 1}
-                      </Link>
-                      <div className="mt-1 flex items-center gap-1.5">
-                        {r.amounts.map((a, i) => (
-                          <span key={i} className="tabular inline-flex items-center gap-1 text-[11px] text-fg-3">
-                            <span className="size-1.5 rounded-full" style={{ background: colorFor(i) }} />
-                            {d?.recipients[i]?.label ?? "Recipient"} {usd(a)}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <div className="tabular text-sm font-semibold">{usd(r.total)}</div>
-                      <div className="text-[11px] text-fg-3">{timeAgo(r.executedAt)}</div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Card>
-
-        <Card>
-          <CardHeader title="Pending approvals" hint="Submitted milestones waiting on the approval authority" action={<Button href="/review" size="sm" variant="ghost">Review <ArrowUpRight className="size-3.5" /></Button>} />
-          {isLoading ? (
-            <div className="space-y-3 p-5">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-12" />)}</div>
-          ) : !pending.length ? (
-            <Empty icon={<ClipboardCheck className="size-5" />} title="Nothing to review" body="Projects submit GitHub PRs or releases as evidence. They show up here." />
-          ) : (
-            <ul className="divide-y divide-line">
-              {pending.slice(0, 6).map((m) => {
-                const g = grants.find((g) => g.address.equals(m.grant));
-                return (
-                  <li key={m.address.toBase58()}>
-                    <Link href={`/grants/${m.grant.toBase58()}#m-${m.index}`} className="flex items-center gap-3 px-5 py-3.5 transition hover:bg-white/[0.02]">
-                      <GitPullRequest className="size-4 text-warn" />
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-[13px] font-medium">{m.title}</div>
-                        <div className="truncate text-[11px] text-fg-3">{g?.name} · submitted {timeAgo(m.submittedAt)}</div>
-                      </div>
-                      <div className="tabular text-sm font-medium">{usd(m.amount)}</div>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Card>
-      </section>
-
-      <section>
-        <div className="mb-4 flex items-end justify-between">
+      {/* ─── Trust ─── */}
+      <section className="mx-auto max-w-[1280px] px-5 pt-32 sm:px-8">
+        <div className="grid gap-16 lg:grid-cols-[1fr_1.1fr] lg:items-start">
           <div>
-            <h2 className="text-lg font-semibold tracking-tight">Active grants</h2>
-            <p className="text-[13px] text-fg-3">Funded and locked: recipients cannot change.</p>
+            <div className="eyebrow">Built to be trusted</div>
+            <h2 className="mt-4 text-[38px] font-bold leading-[1.05] tracking-[-0.04em] text-fg sm:text-[50px]">
+              The rules are set{" "}
+              <span style={{ color: "#a78bfa" }}>before</span>{" "}
+              any money moves.
+            </h2>
+            <div className="mt-12 grid gap-8 sm:grid-cols-2">
+              {[
+                { icon: Lock, t: "Held in escrow", b: "Funds sit in a program-controlled account that no person can withdraw from on a whim." },
+                { icon: ShieldCheck, t: "Locked splits", b: "Once funded, nobody can change who gets paid or how much." },
+                { icon: BadgeCheck, t: "Human approval", b: "A person you choose approves each milestone. No bot or AI can release funds." },
+                { icon: Eye, t: "Fully public", b: "Every grant, approval and payment can be checked on Solana Explorer." },
+              ].map((f) => (
+                <div key={f.t}>
+                  <div className="grid size-10 place-items-center rounded-2xl bg-accent-soft ring-1 ring-accent/20">
+                    <f.icon className="size-5 text-accent" />
+                  </div>
+                  <div className="mt-4 text-[16px] font-semibold text-fg">{f.t}</div>
+                  <p className="mt-1.5 text-[14px] leading-relaxed text-fg-2">{f.b}</p>
+                </div>
+              ))}
+            </div>
           </div>
-          <Button href="/grants" size="sm" variant="ghost">All grants <ArrowRight className="size-3.5" /></Button>
+          {/* Recent payments card */}
+          <div
+            className="rounded-[24px] p-6 ring-1 ring-white/[0.06] sm:p-8"
+            style={{ background: "linear-gradient(145deg, #111118, #0d0d14)" }}
+          >
+            <div className="flex items-center justify-between">
+              <div className="text-[16px] font-semibold text-fg">Recent payments</div>
+              <Link href="/dashboard" className="flex items-center gap-1 text-[12.5px] font-medium text-accent hover:text-fg transition">
+                View all <ArrowUpRight className="size-3.5" />
+              </Link>
+            </div>
+            {data?.records.length ? (
+              <ul className="mt-4 divide-y divide-line">
+                {data.records.slice(0, 5).map((r) => {
+                  const g = grants.find((g) => g.address.equals(r.grant));
+                  const d = data.distributions.find((d) => d.milestone.equals(r.milestone));
+                  return (
+                    <li key={r.address.toBase58()}>
+                      <Link href={`/grants/${r.grant.toBase58()}`} className="flex items-center gap-4 py-4 transition-opacity hover:opacity-70">
+                        <div className="flex -space-x-2">
+                          {r.amounts.slice(0, 3).map((_, i) => (
+                            <span key={i} className="size-8 rounded-full ring-2 ring-elev" style={{ background: colorFor(i) }} />
+                          ))}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-[14px] font-medium text-fg">{g?.name}</div>
+                          <div className="truncate text-[12.5px] text-fg-3">
+                            Split between {d?.recipients.map((x) => x.label).join(", ")}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="tabular text-[14px] font-bold text-accent">{usd(r.total)}</div>
+                          <div className="text-[11.5px] text-fg-3">{timeAgo(r.executedAt)}</div>
+                        </div>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="mt-6 rounded-2xl border border-line bg-elev-2 p-6 text-center text-[13.5px] text-fg-3">Payments will appear here as soon as the first milestone is approved.</p>
+            )}
+          </div>
         </div>
-        {isLoading ? (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 3 }).map((_, i) => <GrantCardSkeleton key={i} />)}</div>
-        ) : active.length ? (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {active.slice(0, 6).map((g) => <GrantCard key={g.address.toBase58()} grant={g} protocol={data!} />)}
-          </div>
-        ) : (
-          <Card>
-            <Empty icon={<Layers className="size-5" />} title="No active grants yet" body="Create a grant, add milestones and register the dependencies that share each payout." action={<Button href="/grants/new" variant="primary">Create the first grant</Button>} />
-          </Card>
-        )}
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          { icon: Layers, t: "1 · Define milestones", b: "Funder sets milestones and how much each is worth." },
-          { icon: Network, t: "2 · Register dependencies", b: "Project and funder agree on basis-point splits to upstream maintainers." },
-          { icon: Lock, t: "3 · Fund and lock", b: "USDC moves into a PDA vault. Recipients are frozen from this point." },
-          { icon: Send, t: "4 · Approve and distribute", b: "One approval pays everyone in a single Solana transaction." },
-        ].map((s) => (
-          <Card key={s.t} className="p-5">
-            <s.icon className="size-4 text-accent" />
-            <div className="mt-3 text-[13px] font-medium">{s.t}</div>
-            <p className="mt-1 text-[13px] leading-relaxed text-fg-3">{s.b}</p>
-          </Card>
-        ))}
+      {/* ─── CTA ─── */}
+      <section className="mx-auto max-w-[1280px] px-5 pb-4 pt-32 sm:px-8">
+        <div
+          className="grain relative overflow-hidden rounded-[36px] px-6 py-20 text-center sm:py-28"
+          style={{
+            background: "linear-gradient(145deg, #0f0a1e 0%, #0a0a14 50%, #0d0a1a 100%)",
+            border: "1px solid rgb(124 58 237 / 0.2)",
+          }}
+        >
+          <div
+            className="pointer-events-none absolute left-1/2 top-0 h-96 w-[800px] -translate-x-1/2 rounded-full"
+            style={{ background: "radial-gradient(ellipse, rgb(124 58 237 / 0.22) 0%, transparent 65%)" }}
+          />
+          <div className="eyebrow relative">The future of open-source funding</div>
+          <h2 className="relative mx-auto mt-5 max-w-3xl text-[38px] font-bold leading-[1.05] tracking-[-0.04em] text-fg sm:text-[58px]">
+            Open source runs the world.{" "}
+            <span
+              style={{
+                background: "linear-gradient(135deg, #c4b5fd 0%, #7c3aed 100%)",
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+                backgroundClip: "text",
+              }}
+            >
+              Let's fund it properly.
+            </span>
+          </h2>
+          <div className="relative mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <Button href="/grants/new" variant="accent" size="lg" className="w-full sm:w-auto">
+              Start a grant <ArrowRight className="size-4" />
+            </Button>
+            <Button href="/grants" size="lg" variant="outline" className="w-full border-white/10 text-fg-2 hover:bg-white/[0.04] hover:text-fg sm:w-auto">
+              Browse grants
+            </Button>
+          </div>
+        </div>
       </section>
     </div>
   );
-}
-
-function LatestSig({ record }: { record: RecordView }) {
-  const { data: sig } = useCreationSignature(record.address);
-  return sig ? <TxLink sig={sig} label="Transaction" /> : null;
 }

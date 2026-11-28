@@ -127,3 +127,73 @@ export interface ProjectView {
   createdAt: number;
   updatedAt: number;
 }
+
+// ───────────── PatchBond ─────────────
+
+export type BondStatus = "open" | "refunded" | "forfeited";
+export type Verdict = "none" | "pass" | "slop" | "unsure";
+export const verdictArg = (v: Verdict) => ({ [v]: {} }) as any;
+
+export interface BondPolicyView {
+  address: PublicKey;
+  project: PublicKey;
+  maintainer: PublicKey;
+  checker: PublicKey;
+  mint: PublicKey;
+  vault: PublicKey;
+  forfeitRecipient: PublicKey;
+  pricing: import("./math").BondPricingInput;
+  decisionWindowSecs: number;
+  active: boolean;
+  openBonds: number;
+  openAmount: bigint;
+  bondCount: number;
+  refundedCount: number;
+  forfeitedCount: number;
+  totalBonded: bigint;
+  totalRefunded: bigint;
+  totalForfeited: bigint;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface BondView {
+  address: PublicKey;
+  policy: PublicKey;
+  contributor: PublicKey;
+  prNumber: number;
+  prUrl: string;
+  /** Hex git commit SHA. */
+  headSha: string;
+  amount: bigint;
+  forfeitRecipient: PublicKey;
+  status: BondStatus;
+  verdict: Verdict;
+  verdictHash: number[];
+  verdictUri: string;
+  verdictCount: number;
+  verdictAt: number;
+  disputed: boolean;
+  disputedAt: number;
+  /** verdictCount when the dispute was raised; forfeit needs a newer verdict. */
+  verdictCountAtDispute: number;
+  decisionNote: string;
+  openedAt: number;
+  decisionDeadline: number;
+  closedAt: number;
+  closedBy: PublicKey;
+}
+
+export interface ContributorView {
+  address: PublicKey;
+  wallet: PublicKey;
+  openBonds: number;
+  bondsOpened: number;
+  refunded: number;
+  forfeited: number;
+  totalBonded: bigint;
+  totalRefunded: bigint;
+  totalForfeited: bigint;
+  firstBondAt: number;
+  lastBondAt: number;
+}
