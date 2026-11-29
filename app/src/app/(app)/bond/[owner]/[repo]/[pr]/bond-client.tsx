@@ -51,6 +51,8 @@ interface PrState {
   report: { json: string; signature: string; commentUrl: string } | null;
   verification: { ok: boolean; hashMatchesChain: boolean | null; signatureValid: boolean; hash: string; problems: string[] } | null;
   error?: string;
+  /** "chain": built from Solana and the report saved in Supabase, without GitHub. */
+  source?: "chain";
 }
 
 const VERDICT: Record<string, { tone: Tone; label: string }> = {
@@ -299,16 +301,18 @@ export default function BondClient() {
               <CardHeader
                 icon={d.verification.ok ? <ShieldCheck className="size-4" /> : <ShieldAlert className="size-4" />}
                 title={d.verification.ok ? "Verdict verified" : "Verdict does NOT verify"}
-                hint="Recomputed here from the PR comment, independently of the bot."
+                hint={d.source === "chain" ? "Recomputed here from the signed report saved in Supabase, and checked against Solana." : "Recomputed here from the PR comment, independently of the bot."}
               />
               <div className="space-y-2 px-6 pb-6 pt-2 text-[13px]">
                 <Check ok={d.verification.signatureValid} label="Signed by the policy's checker key" detail={policy.checker} />
                 <Check ok={!!d.verification.hashMatchesChain} label="Report hash matches the hash stored on-chain" detail={`${d.verification.hash.slice(0, 16)}… vs ${bond.verdictHash.slice(0, 16)}…`} />
-                <Check ok={!d.verification.problems.some((p) => p.includes("canonical"))} label="Comment has not been edited" />
+                <Check ok={!d.verification.problems.some((p) => p.includes("canonical"))} label={d.source === "chain" ? "Report has not been edited" : "Comment has not been edited"} />
                 <div className="flex flex-wrap gap-3 pt-2">
-                  <a className="inline-flex items-center gap-1 text-fg-2 hover:text-fg" href={d.report.commentUrl} target="_blank" rel="noreferrer">
-                    Verdict comment <ArrowUpRight className="size-3.5" />
-                  </a>
+                  {d.source !== "chain" && (
+                    <a className="inline-flex items-center gap-1 text-fg-2 hover:text-fg" href={d.report.commentUrl} target="_blank" rel="noreferrer">
+                      Verdict comment <ArrowUpRight className="size-3.5" />
+                    </a>
+                  )}
                   <a className="inline-flex items-center gap-1 text-fg-2 hover:text-fg" href={explorerUrl("address", bond.address)} target="_blank" rel="noreferrer">
                     Bond on-chain <ArrowUpRight className="size-3.5" />
                   </a>

@@ -21,6 +21,9 @@ async function safe<T>(fn: () => PromiseLike<T>) {
   }
 }
 
+/** `grant` is reserved in Postgres, so the column is `grant_address`. */
+const toRow = <T extends { grant: string }>({ grant, ...rest }: T) => ({ grant_address: grant, ...rest });
+
 export const saveEvidence = (row: {
   milestone: string;
   grant: string;
@@ -28,10 +31,10 @@ export const saveEvidence = (row: {
   note: string;
   evidence_hash: string;
   submitted_by: string;
-}) => safe(() => supabase!.from("milestone_evidence").insert(row));
+}) => safe(() => supabase!.from("milestone_evidence").insert(toRow(row)));
 
 export const logActivity = (row: { kind: string; grant: string; milestone?: string; actor: string; signature: string }) =>
-  safe(() => supabase!.from("activity").insert(row));
+  safe(() => supabase!.from("activity").insert(toRow(row)));
 
 export const saveGrantMeta = (row: { grant: string; name: string; description: string; repo_url: string; funder: string }) =>
-  safe(() => supabase!.from("grants").upsert(row));
+  safe(() => supabase!.from("grants").upsert(toRow(row)));

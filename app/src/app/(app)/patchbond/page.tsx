@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Ban, GitPullRequest, Lock, ShieldCheck, Undo2 } from "lucide-react";
 import { fromBaseUnits } from "@unicornmesh/sdk";
 import { usePatchBond } from "@/lib/data";
+import { ReportSearch } from "@/components/report-search";
 import { short, timeAgo } from "@/lib/format";
 import { Badge, Button, Card, CardHeader, Empty, PageHeader, Skeleton, Stat, type Tone } from "@/components/ui";
 
@@ -105,6 +106,8 @@ export default function PatchBondPage() {
           </ul>
         )}
       </Card>
+
+      <ReportSearch bonds={data?.bonds} />
 
       {policies.length > 0 && (
         <Card>

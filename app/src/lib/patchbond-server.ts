@@ -6,7 +6,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { AnchorProvider, Wallet } from "@anchor-lang/core";
 import { Connection, Keypair } from "@solana/web3.js";
 import { UnicornMeshClient } from "@unicornmesh/sdk";
-import { BotError, GitHub, PatchBondBot } from "@unicornmesh/patchbond";
+import { BotError, GitHub, PatchBondBot, reportSinkFromEnv } from "@unicornmesh/patchbond";
 
 import { PROGRAM_ID, RPC_URL, explorerUrl } from "./config";
 
@@ -45,6 +45,8 @@ export function getBot(): PatchBondBot {
     anthropic: process.env.ANTHROPIC_API_KEY ? new Anthropic() : null,
     publicUrl: (process.env.PATCHBOND_PUBLIC_URL ?? "http://localhost:3000").replace(/\/$/, ""),
     explorer: explorerUrl,
+    // Full signed reports go to Supabase when it's configured; the chain keeps the hash.
+    onReport: reportSinkFromEnv(),
   });
   return bot;
 }

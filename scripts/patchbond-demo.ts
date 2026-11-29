@@ -23,7 +23,7 @@ import { homedir } from "os";
 import { join } from "path";
 
 import { UnicornMeshClient, fromBaseUnits, toBaseUnits } from "@unicornmesh/sdk";
-import { PatchBondBot, VERDICT_MARKER, parseComment, snapshotFromDir, verifyReport, type ChangedFile, type RepoSnapshot } from "../patchbond/src";
+import { PatchBondBot, VERDICT_MARKER, reportSinkFromEnv, parseComment, snapshotFromDir, verifyReport, type ChangedFile, type RepoSnapshot } from "../patchbond/src";
 import { FakeGitHub } from "../patchbond/src/fake-github";
 
 const RPC = process.env.RPC_URL ?? "http://127.0.0.1:8899";
@@ -38,6 +38,20 @@ const usdc = (v: bigint) => `${fromBaseUnits(v)} USDC`;
 const sha = (n: number) => n.toString(16).padStart(40, "0");
 
 const connection = new Connection(RPC, "confirmed");
+
+/** Reads app/.env.local (KEY=value lines) so the demo can save reports to the same Supabase project as the app. */
+function appEnv(): Record<string, string | undefined> {
+  const env: Record<string, string | undefined> = { ...process.env };
+  try {
+    for (const line of readFileSync(join(__dirname, "../app/.env.local"), "utf8").split("\n")) {
+      const m = /^\s*([A-Z0-9_]+)\s*=\s*"?([^"\r]*)"?\s*$/.exec(line);
+      if (m && env[m[1]] === undefined) env[m[1]] = m[2];
+    }
+  } catch {
+    /* no app env: reports are only posted to GitHub */
+  }
+  return env;
+}
 const payer = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(join(homedir(), ".config/solana/id.json"), "utf8"))));
 const clientFor = (kp: Keypair) => new UnicornMeshClient(new AnchorProvider(connection, new Wallet(kp), { commitment: "confirmed" }));
 
@@ -109,6 +123,7 @@ async function main() {
 
   const gh = new FakeGitHub();
   const anthropic = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
+  const reportSink = LOCAL ? null : reportSinkFromEnv(appEnv());
   const bot = new PatchBondBot({
     github: gh,
     client: clientFor(checkerKp),
@@ -116,7 +131,11 @@ async function main() {
     anthropic,
     publicUrl: "https://unicornmesh.app",
     explorer,
+    // Saves each signed report to Supabase when app/.env.local has the keys (devnet only:
+    // the app reads devnet, so a local-validator report would point at a bond it can't see).
+    onReport: reportSink,
   });
+  say(`Signed reports: ${reportSink ? `${C.green}saved to Supabase${C.reset} ${C.dim}(searchable, verified against the chain)${C.reset}` : `${C.dim}GitHub comments only${C.reset}`}`);
   say(`AI claim review: ${anthropic ? `${C.green}on (claude-opus-5-5)${C.reset}` : `${C.yellow}off${C.reset} ${C.dim}(set ANTHROPIC_API_KEY to enable)${C.reset}`}`);
 
   const contribute = async (kp: Keypair, login: string, n: number) => {

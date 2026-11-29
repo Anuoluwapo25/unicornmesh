@@ -12,7 +12,8 @@ import { UnicornMeshClient, fromBaseUnits, type BondPolicyView, type BondView } 
 
 import { runChecks, type PullRequestInput } from "./engine";
 import { GitHub, LABELS, type IssueComment, type Pull } from "./github";
-import { buildReport, parseComment, renderComment, signReport, VERDICT_MARKER, type Report } from "./report";
+import { buildReport, parseComment, renderComment, signReport, VERDICT_MARKER, type Report, type SignedReport } from "./report";
+import type { ReportSink } from "./store";
 
 export const REQUEST_MARKER = "<!-- patchbond:request -->";
 export const PAYMENT_WINDOW_HOURS = 24;
@@ -27,6 +28,8 @@ export interface BotConfig {
   /** Public URL of the UnicornMesh app, e.g. https://unicornmesh.app */
   publicUrl: string;
   explorer: (kind: "tx" | "address", value: string) => string;
+  /** Optional: where full signed reports are saved (e.g. Supabase). Failures never block a verdict. */
+  onReport?: ReportSink | null;
 }
 
 export type Outcome = { action: string; detail?: string };
@@ -321,6 +324,7 @@ export class PatchBondBot {
     const [sig] = await this.client.send(ixs);
     await this.gh.updateComment(repo, comment.id, renderComment(signed, { ...links, txUrl: this.cfg.explorer("tx", sig) }));
     await this.gh.setLabel(repo, pull.number, LABELS[result.verdict], pull.labels);
+    await this.saveReport(signed, bond);
     return { action: `verdict:${result.verdict}`, detail: sig };
   }
 
@@ -349,7 +353,18 @@ export class PatchBondBot {
     ]);
     await this.gh.updateComment(repo, comment.id, renderComment(signed, { ...links, txUrl: this.cfg.explorer("tx", sig) }));
     await this.gh.setLabel(repo, pull.number, LABELS.pass, pull.labels);
+    await this.saveReport(signed, bond);
     return { action: "refunded", detail: why };
+  }
+
+  /** Runs after the verdict is on-chain, so the saved hash always matches the bond. */
+  private async saveReport(signed: SignedReport, bond: BondView) {
+    if (!this.cfg.onReport) return;
+    try {
+      await this.cfg.onReport({ signed, prUrl: bond.prUrl, contributor: bond.contributor });
+    } catch (e) {
+      console.warn("patchbond: report not saved:", e instanceof Error ? e.message : e);
+    }
   }
 
   async onPullClosed(repo: string, pull: Pull): Promise<Outcome> {

@@ -3,7 +3,7 @@
 -- These tables only hold descriptive metadata and an activity index.
 
 create table if not exists grants (
-  grant        text primary key,          -- grant PDA (base58)
+  grant_address text primary key,          -- grant PDA (base58)
   name         text not null,
   description  text,
   repo_url     text,
@@ -14,7 +14,7 @@ create table if not exists grants (
 create table if not exists milestone_evidence (
   id             bigserial primary key,
   milestone      text not null,           -- milestone PDA
-  grant          text not null,
+  grant_address  text not null,
   links          text[] not null,
   note           text,
   evidence_hash  text not null,           -- hex sha256, must equal the on-chain evidence_hash
@@ -26,13 +26,13 @@ create index if not exists milestone_evidence_milestone_idx on milestone_evidenc
 create table if not exists activity (
   id          bigserial primary key,
   kind        text not null,              -- submit | approve | changes | reject
-  grant       text not null,
+  grant_address  text not null,
   milestone   text,
   actor       text not null,
   signature   text not null,              -- verify on-chain before trusting
   created_at  timestamptz default now()
 );
-create index if not exists activity_grant_idx on activity (grant);
+create index if not exists activity_grant_idx on activity (grant_address);
 
 -- Public read. Anonymous insert is allowed for the MVP because every row is
 -- verifiable against chain state (hash / signature). Tighten with wallet-signed
@@ -47,3 +47,28 @@ create policy "anon insert grants" on grants for insert with check (true);
 create policy "anon upsert grants" on grants for update using (true);
 create policy "anon insert evidence" on milestone_evidence for insert with check (true);
 create policy "anon insert activity" on activity for insert with check (true);
+
+-- PatchBond checker reports. The full signed report lives here; only its
+-- SHA-256 is on-chain, so anyone can verify a row against the bond account.
+create table if not exists patchbond_reports (
+  bond          text primary key,          -- bond PDA (base58)
+  repo          text not null,             -- owner/name
+  pr_number     int  not null,
+  pr_url        text,
+  contributor   text,                      -- wallet
+  verdict       text not null,             -- pass | slop | unsure
+  report_hash   text not null,             -- hex sha256 of report_json, must equal the on-chain hash
+  report_json   text not null,             -- canonical JSON exactly as hashed
+  signature     text not null,             -- checker ed25519 signature (hex)
+  checker       text not null,
+  created_at    timestamptz default now()
+);
+create index if not exists patchbond_reports_repo_idx on patchbond_reports (repo);
+create index if not exists patchbond_reports_contributor_idx on patchbond_reports (contributor);
+alter table patchbond_reports enable row level security;
+create policy "public read reports" on patchbond_reports for select using (true);
+-- Writes come only from the checker server with the service role key (bypasses RLS).
+
+-- Live updates in the app.
+alter publication supabase_realtime add table activity;
+alter publication supabase_realtime add table patchbond_reports;

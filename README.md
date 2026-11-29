@@ -31,7 +31,7 @@ See [COMPETITIVE_ANALYSIS.md](COMPETITIVE_ANALYSIS.md) for how this relates to D
 | End-to-end demo with real SPL token transfers | ✅ Verified on a local validator: 240 / 100 / 60 USDC paid, 600 left in escrow (see below) |
 | Web app (Next.js 16) | ✅ Builds; all pages render against live program state |
 | **Devnet deployment** | ✅ **Live.** Program [`AcMjJHQC6GKcKZduwBeCpzMw2xniJkDymshhgrDDEwgx`](https://explorer.solana.com/address/AcMjJHQC6GKcKZduwBeCpzMw2xniJkDymshhgrDDEwgx?cluster=devnet). The full PatchBond demo runs against it: `RPC_URL=https://api.devnet.solana.com yarn demo:patchbond` |
-| Supabase metadata | ✅ Optional integration and schema. The app works without it. |
+| Supabase | ✅ Stores every signed checker report: searchable by repo, wallet or PR, live via Realtime, and re-verified in the browser against the hash on Solana (an edited row is flagged). Public key reads only; the checker writes with the service key. |
 | AI grant assistant (optional in brief) | ❌ Not implemented |
 
 ### Deployment details
